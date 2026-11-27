@@ -1,6 +1,7 @@
 const rspack = require('@rspack/core');
 const refreshPlugin = require('@rspack/plugin-react-refresh');
 const isDev = process.env.NODE_ENV === 'development';
+const devPort = Number(process.env.MOYU_DEV_PORT || process.env.PORT) || 6020;
 /**
  * @type {import('@rspack/cli').Configuration}
  */
@@ -56,7 +57,7 @@ module.exports = {
     client: {
       overlay: false,
     },
-    port: 6020,
+    port: devPort,
     hot: true,
     liveReload: false,
     webSocketServer: 'ws',
