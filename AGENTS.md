@@ -553,6 +553,7 @@ yarn generate:schema  # 从 Zod 生成 commands.schema.json（含 meta 元数据
 
 ### 重要事项
 
+- 若无其他必要，优先使用 headless 模式运行。
 - 除 `debug_start` / `debug_stop` 外，其余工具都要求已有会话，没有会话时调用会报 "No session is running"；发请求前会自动等待引擎启动完成。
 - 会话跨调用保活：启动一次引擎后可反复查询，不必每次重启；同一时刻只保留一个会话。
 - 引擎进程与 web 静态服务器由 MCP 服务器托管，`debug_stop` 或宿主断开连接时一并停止；attach 会话不托管任何进程，`debug_stop` 仅关闭监听。
