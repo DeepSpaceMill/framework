@@ -1,30 +1,18 @@
 import { Slider as KitSlider, type SliderProps as KitSliderProps } from '@momoyu-ink/kit';
+import type { SliderAppearanceUiData } from '../data/ui';
 
-export interface SliderProps extends Omit<KitSliderProps, 'thumb' | 'track'> {
-  targetWidth?: number;
-  targetHeight?: number;
+interface SliderProps extends Omit<KitSliderProps, 'thumb' | 'track'> {
+  appearance: SliderAppearanceUiData;
 }
 
-const SLIDER_WIDTH = 24;
-
-export function Slider({ targetWidth = 0, targetHeight = 0, ...props }: SliderProps) {
+export function Slider({ appearance, ...props }: SliderProps) {
+  const { fileNames: trackImages, ...track } = appearance.track;
+  const { fileNames: thumbImages, ...thumb } = appearance.thumb;
   return (
     <KitSlider
       {...props}
-      track={{
-        src: ['ui/slider_track.png', 'ui/slider_track_hover.png', 'ui/slider_track_press.png'],
-        mode: 'nineslice',
-        bounds: [0, 0, 0, 0],
-        targetWidth,
-        targetHeight,
-      }}
-      thumb={{
-        src: ['ui/slider_handle.png', 'ui/slider_handle_hover.png', 'ui/slider_handle_press.png'],
-        mode: 'nineslice',
-        bounds: [0.25, 0.25, 0.25, 0.25],
-        targetWidth: SLIDER_WIDTH,
-        targetHeight,
-      }}
+      track={{ ...track, mode: 'nineslice', src: trackImages }}
+      thumb={{ ...thumb, mode: 'nineslice', src: thumbImages }}
     />
   );
 }

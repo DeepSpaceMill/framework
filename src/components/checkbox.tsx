@@ -1,26 +1,19 @@
 import { Checkbox as KitCheckbox, type CheckboxProps as KitCheckboxProps } from '@momoyu-ink/kit';
+import type { CheckboxAppearanceUiData } from '../data/ui';
 
-export interface CheckboxProps extends Omit<KitCheckboxProps, 'checkedSprite' | 'uncheckedSprite'> {
-  targetWidth?: number;
-  targetHeight?: number;
-  mode?: 'normal' | 'nineslice';
-  bounds?: [number, number, number, number];
+interface CheckboxProps extends Omit<KitCheckboxProps, 'checkedSprite' | 'uncheckedSprite'> {
+  appearance: CheckboxAppearanceUiData;
 }
 
-export function Checkbox({ targetWidth, targetHeight, mode, bounds, ...props }: CheckboxProps) {
-  const spriteProps = { mode, bounds, targetWidth, targetHeight };
-
+export function Checkbox({ appearance, ...props }: CheckboxProps) {
+  const { checked, unchecked, ...size } = appearance;
+  const { fileNames: checkedImages, ...checkedSprite } = checked;
+  const { fileNames: uncheckedImages, ...uncheckedSprite } = unchecked;
   return (
     <KitCheckbox
       {...props}
-      uncheckedSprite={{
-        ...spriteProps,
-        src: ['ui/unchecked.png', 'ui/unchecked_hover.png', 'ui/unchecked_press.png'],
-      }}
-      checkedSprite={{
-        ...spriteProps,
-        src: ['ui/checked.png', 'ui/checked_hover.png', 'ui/checked_press.png'],
-      }}
+      uncheckedSprite={{ ...size, ...uncheckedSprite, mode: 'nineslice', src: uncheckedImages }}
+      checkedSprite={{ ...size, ...checkedSprite, mode: 'nineslice', src: checkedImages }}
     />
   );
 }

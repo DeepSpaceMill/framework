@@ -5,15 +5,16 @@ import {
   useNavigation,
   useSoundEffect,
   useTransition,
+  useUiData,
 } from '@momoyu-ink/kit';
 import { useRef, useState } from 'react';
 import { useSnapshot } from 'valtio';
 import { Checkbox } from '../components/checkbox';
 import { Select } from '../components/select';
 import { Slider } from '../components/slider';
-import { SettingsData, settingsState } from '../state/settings';
+import { settingsState } from '../state/settings';
 
-const PREVIEW_TEXT = '点击这里预览文本框的效果设置';
+const SLIDER_KEYS = ['volume_bgm', 'volume_se', 'volume_voice', 'text_speed', 'auto_interval'] as const;
 const PANEL_TRANSITION = {
   from: {
     opacity: 0,
@@ -38,175 +39,138 @@ const PANEL_TRANSITION = {
 
 export function Settings() {
   const navigation = useNavigation();
+  const ui = useUiData('settings');
+  const settings = useSnapshot(settingsState);
+  const currentDisplay = settings.display;
+  const selectedDisplayIndex = ui.displayOptions.findIndex(({ display }) =>
+    display.mode === 'fullscreen'
+      ? currentDisplay?.mode === 'fullscreen'
+      : currentDisplay?.mode === 'windowed' &&
+        display.width === currentDisplay.width &&
+        display.height === currentDisplay.height,
+  );
+  const previewText = ui.preview.content.text;
   const textWindowRef = useRef<Node>(null);
-  const textWindowReplayRef = useRef<number>(0);
-  const pendingCloseActionRef = useRef<(() => void) | null>(null);
+  const textWindowReplayRef = useRef<number | undefined>(undefined);
   const [show, setShow] = useState(true);
   const transitions = useTransition(show ? [0] : [], {
     keys: (item) => item,
     ...PANEL_TRANSITION,
     onRest: () => {
       if (!show) {
-        pendingCloseActionRef.current?.();
-        pendingCloseActionRef.current = null;
+        navigation.popOverlay();
       }
     },
   });
 
-  const hoverButtonSound = useSoundEffect('audio/cursor_style_4.opus');
-  const backButtonSound = useSoundEffect('audio/back_style_5_001.opus');
-
-  const settings = useSnapshot(settingsState);
+  const hoverButtonSound = useSoundEffect(ui.hoverSound);
+  const backButtonSound = useSoundEffect(ui.backSound);
 
   const handlePreviewClick = () => {
     textWindowRef.current?.executeCommand({
       subCommand: 'setText',
-      text: PREVIEW_TEXT,
+      text: previewText,
     });
-  };
-
-  const requestClose = (afterClose?: () => void) => {
-    pendingCloseActionRef.current = afterClose ?? (() => navigation.popOverlay());
-    setShow(false);
   };
 
   const handleExit = () => {
     backButtonSound();
-    requestClose();
+    setShow(false);
   };
 
-  const setValue = (key: keyof SettingsData, value: any) => {
-    (settingsState[key] as any) = value;
-
+  const setSliderValue = (key: (typeof SLIDER_KEYS)[number], value: number) => {
+    settingsState[key] = value;
     if (key === 'text_speed' && textWindowRef.current) {
-      // Restart the preview text to apply the new text speed immediately
-      if (textWindowReplayRef.current) {
-        clearTimeout(textWindowReplayRef.current);
-      }
-
-      textWindowReplayRef.current = setTimeout(() => {
-        textWindowRef.current?.executeCommand({
-          subCommand: 'setText',
-          text: PREVIEW_TEXT,
-        });
-      }, 100);
+      // Restart once the latest speed has been applied to the text node.
+      clearTimeout(textWindowReplayRef.current);
+      textWindowReplayRef.current = setTimeout(handlePreviewClick, 100);
     }
   };
 
-  return transitions((style, _) => (
-    <animated.backdrop filters={[{ type: 'blur', radius: 4 }]} opacity={style.opacity} interactive={show}>
-      <animated.sprite label="透明遮罩" src="ui/mask-transparent.png" onClick={handleExit} />
+  return transitions((style) => (
+    <animated.backdrop
+      filters={[{ type: 'blur', radius: ui.backdrop.blurRadius }]}
+      opacity={style.opacity}
+      interactive={show}
+    >
+      <sprite label="设置遮罩" src={ui.backdrop.mask} onClick={handleExit} />
       <animated.sprite
-        label="背景图"
-        src="ui/sl_bg.png"
-        pivot={[0.5, 0.5]}
-        x={960}
-        y={style.offsetY.to((value) => 540 + value)}
+        label="设置面板"
+        src={ui.panel.src}
+        pivot={ui.panel.pivot}
+        x={ui.panel.position.x}
+        y={style.offsetY.to((value) => ui.panel.position.y + value)}
         opacity={style.opacity}
         scale={style.scale}
       >
-        <text label="标题" text="SETTINGS" fontSize={48} fillColor="white" x={64} y={54} />
-        <Button
-          sprite={{ src: ['ui/sl_close.png', 'ui/sl_close_hover.png', 'ui/sl_close_press.png'] }}
-          x={1532}
-          y={62}
-          onPress={handleExit}
-        />
+        <text label="标题" text={ui.title.text} {...ui.title.position} {...ui.title.textStyle} />
+        <Button sprite={{ src: ui.closeButton.fileNames }} {...ui.closeButton.position} onPress={handleExit} />
 
-        <hbox x={180} y={300} gap={139}>
-          <vbox gap={36}>
-            <hbox width={581} height={54} justifyContent="space-between" zIndex={1}>
-              <text text="窗口尺寸" fontSize={36} fillColor="#ffffff" />
-              <Select
-                fontSize={32}
-                color="#ffffff"
-                mode="nineslice"
-                bounds={[0.25, 0.25, 0.25, 0.25]}
-                targetWidth={401}
-                targetHeight={54}
-                value={settings.display}
-                options={[
-                  { text: '全屏（无边框窗口）', value: 'fullscreen' },
-                  { text: '1920 x 1080', value: '1080' },
-                  { text: '1280 x 720', value: '720' },
-                ]}
-                onValueChange={(value) => setValue('display', value)}
-                onMouseEnter={hoverButtonSound}
-              />
-            </hbox>
-            {[
-              ['背景音量', 'volume_bgm'],
-              ['音效音量', 'volume_se'],
-              ['语音音量', 'volume_voice'],
-            ].map(([label, key]) => (
-              <hbox key={key} width={581} height={54} justifyContent="space-between">
-                <text text={label} fontSize={36} fillColor="#ffffff" />
-                <Slider
-                  y={7}
-                  targetWidth={401}
-                  targetHeight={40}
-                  value={settings[key as 'volume_bgm' | 'volume_se' | 'volume_voice']}
-                  onValueChange={(value) => setValue(key as 'volume_bgm' | 'volume_se' | 'volume_voice', value)}
-                  onMouseEnter={hoverButtonSound}
-                />
-              </hbox>
-            ))}
-          </vbox>
-          <vbox gap={36}>
-            <hbox width={581} height={54} justifyContent="space-between">
-              <text text="文字速度" fontSize={36} fillColor="#ffffff" />
+        {Object.entries(ui.items).map(
+          ([key, { visible, label }]) =>
+            visible && <text key={key} text={label.text} {...label.position} {...label.textStyle} />,
+        )}
+        {SLIDER_KEYS.map(
+          (key) =>
+            ui.items[key].visible && (
               <Slider
-                y={7}
-                targetWidth={401}
-                targetHeight={40}
-                value={settings.text_speed}
-                onValueChange={(v) => setValue('text_speed', v)}
+                key={key}
+                label={key}
+                {...ui.items[key].controlPosition}
+                appearance={ui.items[key].appearance}
+                value={settings[key]}
+                onValueChange={(value) => setSliderValue(key, value)}
                 onMouseEnter={hoverButtonSound}
               />
-            </hbox>
-            <hbox width={581} height={54} justifyContent="space-between">
-              <text text="自动间隔" fontSize={36} fillColor="#ffffff" />
-              <Slider
-                y={7}
-                targetWidth={401}
-                targetHeight={40}
-                value={settings.auto_interval}
-                onValueChange={(v) => setValue('auto_interval', v)}
-                onMouseEnter={hoverButtonSound}
-              />
-            </hbox>
-            <hbox width={581} height={54} justifyContent="space-between">
-              <text text="跳过语音" fontSize={36} fillColor="#ffffff" />
-              <Checkbox
-                y={3}
-                mode="nineslice"
-                bounds={[0.01, 0.01, 0.98, 0.01]}
-                targetWidth={401}
-                targetHeight={48}
-                checked={settings.skip_voice}
-                onCheckedChange={(checked) => setValue('skip_voice', checked)}
-                onMouseEnter={hoverButtonSound}
-              />
-            </hbox>
-          </vbox>
-        </hbox>
-
-        <container label="文本框容器" x={262} y={680} onClick={handlePreviewClick}>
-          <sprite label="文本框" src="ui/settings_preview.png" cursor="pointer">
+            ),
+        )}
+        {ui.items.skip_voice.visible && (
+          <Checkbox
+            label="skip_voice"
+            {...ui.items.skip_voice.controlPosition}
+            appearance={ui.items.skip_voice.appearance}
+            checked={settings.skip_voice}
+            onCheckedChange={(checked) => {
+              settingsState.skip_voice = checked;
+            }}
+            onMouseEnter={hoverButtonSound}
+          />
+        )}
+        {ui.preview.visible && (
+          <sprite
+            label="文字速度预览"
+            src={ui.preview.src}
+            {...ui.preview.position}
+            cursor="pointer"
+            onClick={handlePreviewClick}
+          >
             <text
               label="对话内容"
               ref={textWindowRef}
-              text={PREVIEW_TEXT}
-              fontSize={36}
-              fillColor="#ffffff"
-              anchor={[0.5, 0.5]}
+              text={previewText}
+              {...ui.preview.content.position}
+              {...ui.preview.content.textStyle}
               pivot={[0.5, 0.5]}
               printMode="typewriter"
-              printSpeed={Math.max(1, 20 * settings.text_speed)}
+              printSpeed={Math.max(1, ui.preview.printSpeed * settings.text_speed)}
               interactive={false}
             />
           </sprite>
-        </container>
+        )}
+        {ui.items.display.visible && (
+          <Select
+            label="display"
+            {...ui.items.display.controlPosition}
+            appearance={ui.items.display.appearance}
+            zIndex={1}
+            value={String(selectedDisplayIndex)}
+            options={ui.displayOptions.map(({ text }, index) => ({ text, value: String(index) }))}
+            onValueChange={(index) => {
+              settingsState.display = { ...ui.displayOptions[Number(index)].display };
+            }}
+            onMouseEnter={hoverButtonSound}
+          />
+        )}
       </animated.sprite>
     </animated.backdrop>
   ));

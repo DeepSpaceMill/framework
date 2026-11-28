@@ -1,63 +1,28 @@
 import { Select as KitSelect, type SelectProps as KitSelectProps } from '@momoyu-ink/kit';
+import type { SelectAppearanceUiData } from '../data/ui';
 
-export interface SelectProps extends Omit<KitSelectProps, 'list' | 'option' | 'options' | 'textStyle' | 'trigger'> {
-  options?: KitSelectProps['options'];
-  fontSize?: number;
-  color?: string | readonly [string, string?, string?, string?];
-  mode?: 'normal' | 'nineslice';
-  bounds?: [number, number, number, number];
-  targetWidth?: number;
-  targetHeight?: number;
+interface SelectProps
+  extends Omit<
+    KitSelectProps,
+    'list' | 'option' | 'textStyle' | 'trigger' | 'textOffsetX' | 'textOffsetY' | 'textAlign'
+  > {
+  appearance: SelectAppearanceUiData;
 }
 
-export function Select({
-  options = [],
-  fontSize,
-  color = 'black',
-  mode,
-  bounds,
-  targetWidth = 0,
-  targetHeight = 0,
-  ...props
-}: SelectProps) {
-  const createTextStyle = (fillColor: string) => ({ fontSize, fillColor });
-  const textStyle =
-    typeof color === 'string'
-      ? createTextStyle(color)
-      : ([
-          createTextStyle(color[0]),
-          color[1] === undefined ? undefined : createTextStyle(color[1]),
-          color[2] === undefined ? undefined : createTextStyle(color[2]),
-          color[3] === undefined ? undefined : createTextStyle(color[3]),
-        ] as const);
-
+export function Select({ appearance, ...props }: SelectProps) {
+  const { fileNames: triggerImages, ...trigger } = appearance.trigger;
+  const { fileNames: optionImages, ...option } = appearance.option;
+  const { offset, ...list } = appearance.list;
   return (
     <KitSelect
       {...props}
-      options={options}
-      trigger={{
-        src: ['ui/dropdown.png', 'ui/dropdown_hover.png', 'ui/dropdown_hover.png'],
-        mode,
-        bounds,
-        targetWidth,
-        targetHeight,
-      }}
-      list={{
-        src: 'ui/dropdown_list.png',
-        mode: 'nineslice',
-        bounds: [0.25, 0.25, 0.25, 0.25],
-        targetWidth,
-        paddingX: 3,
-      }}
-      option={{
-        src: ['ui/dropdown_listitem.png', 'ui/dropdown_listitem_hover.png', 'ui/dropdown_listitem_press.png'],
-        mode: 'nineslice',
-        bounds: [0.25, 0.25, 0.25, 0.25],
-        targetWidth: targetWidth - 6,
-        targetHeight,
-      }}
-      textStyle={textStyle}
-      textAlign="center"
+      trigger={{ ...trigger, mode: 'nineslice', src: triggerImages }}
+      list={{ ...list, mode: 'nineslice', offsetX: offset.x, offsetY: offset.y }}
+      option={{ ...option, mode: 'nineslice', src: optionImages }}
+      textStyle={appearance.textStyle}
+      textOffsetX={appearance.textOffset.x}
+      textOffsetY={appearance.textOffset.y}
+      textAlign={appearance.textAlign}
     />
   );
 }

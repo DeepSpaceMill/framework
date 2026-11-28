@@ -1952,11 +1952,169 @@ export const StageUiSchema = z
     'x-i18n-desc': { 'zh-CN': '舞台界面及其关联浮层的可配置数据' },
   });
 
+const settingsSizeSchema = {
+  targetWidth: z.number().positive().meta({ title: 'Width', 'x-i18n': { 'zh-CN': '宽度' } }),
+  targetHeight: z.number().positive().meta({ title: 'Height', 'x-i18n': { 'zh-CN': '高度' } }),
+};
+const settingsTextSchema = z.string().meta({ title: 'Text', 'x-i18n': { 'zh-CN': '文案' } });
+const settingsImageSchema = z
+  .string()
+  .meta({ title: 'Image', format: 'asset', 'x-asset-kind': 'image', 'x-i18n': { 'zh-CN': '图片' } });
+const settingsAudioSchema = z.string().optional().meta({ format: 'asset', 'x-asset-kind': 'audio' });
+const settingsVisibleSchema = z.boolean().default(true).meta({ title: 'Visible', 'x-i18n': { 'zh-CN': '显示' } });
+const settingsStateSpriteSchema = z.object({
+  bounds: ninesliceBoundsSchema.default([0, 0, 0, 0]),
+  fileNames: buttonSchema,
+});
+const settingsControlSpriteSchema = settingsStateSpriteSchema.extend(settingsSizeSchema);
+const settingsTextBlockSchema = z.object({
+  text: settingsTextSchema,
+  position: positionSchema,
+  textStyle: textStyleSchema,
+});
+const settingsRowSchema = z.object({
+  visible: settingsVisibleSchema,
+  label: settingsTextBlockSchema.meta({ title: 'Label', 'x-i18n': { 'zh-CN': '标签' } }),
+  controlPosition: positionSchema.meta({ title: 'Control Position', 'x-i18n': { 'zh-CN': '控件位置' } }),
+});
+
+const settingsDisplaySchema = z.discriminatedUnion('mode', [
+  z
+    .object({ mode: z.literal('fullscreen') })
+    .meta({ title: 'Fullscreen', 'x-i18n': { 'zh-CN': '无边框全屏' } }),
+  z
+    .object({
+      mode: z.literal('windowed'),
+      width: z
+        .number()
+        .int()
+        .positive()
+        .meta({ title: 'Window Width (px)', 'x-i18n': { 'zh-CN': '窗口宽度（像素）' } }),
+      height: z
+        .number()
+        .int()
+        .positive()
+        .meta({ title: 'Window Height (px)', 'x-i18n': { 'zh-CN': '窗口高度（像素）' } }),
+    })
+    .meta({ title: 'Windowed', 'x-i18n': { 'zh-CN': '窗口模式' } }),
+]);
+
+const settingsSelectAppearanceSchema = z
+  .object({
+    trigger: settingsControlSpriteSchema.meta({ title: 'Trigger', 'x-i18n': { 'zh-CN': '触发器' } }),
+    list: z
+      .object({
+        bounds: ninesliceBoundsSchema.default([0, 0, 0, 0]),
+        src: settingsImageSchema,
+        targetWidth: settingsSizeSchema.targetWidth,
+        paddingX: z
+          .number()
+          .nonnegative()
+          .default(0)
+          .meta({ title: 'Padding X', 'x-i18n': { 'zh-CN': '水平内边距' } }),
+        paddingY: z
+          .number()
+          .nonnegative()
+          .default(0)
+          .meta({ title: 'Padding Y', 'x-i18n': { 'zh-CN': '垂直内边距' } }),
+        gap: z.number().nonnegative().default(0).meta({ title: 'Gap', 'x-i18n': { 'zh-CN': '选项间距' } }),
+        offset: positionSchema,
+      })
+      .meta({ title: 'List', 'x-i18n': { 'zh-CN': '列表' } }),
+    option: settingsControlSpriteSchema.meta({ title: 'Option', 'x-i18n': { 'zh-CN': '选项' } }),
+    textStyle: textStyleSchema,
+    textOffset: positionSchema.meta({ title: 'Text Offset', 'x-i18n': { 'zh-CN': '文字偏移' } }),
+    textAlign: z
+      .enum(['left', 'center', 'right'])
+      .default('center')
+      .meta({ title: 'Text Alignment', 'x-i18n': { 'zh-CN': '文字对齐' } }),
+  })
+  .meta({ title: 'Dropdown', 'x-i18n': { 'zh-CN': '下拉框' } });
+
+const settingsSliderAppearanceSchema = z
+  .object({
+    track: settingsControlSpriteSchema.meta({ title: 'Track', 'x-i18n': { 'zh-CN': '轨道' } }),
+    thumb: settingsControlSpriteSchema.meta({ title: 'Thumb', 'x-i18n': { 'zh-CN': '滑块' } }),
+  })
+  .meta({ title: 'Slider', 'x-i18n': { 'zh-CN': '滑条' } });
+
+const settingsCheckboxAppearanceSchema = z
+  .object({
+    checked: settingsStateSpriteSchema.meta({ title: 'Checked', 'x-i18n': { 'zh-CN': '选中' } }),
+    unchecked: settingsStateSpriteSchema.meta({ title: 'Unchecked', 'x-i18n': { 'zh-CN': '未选中' } }),
+    ...settingsSizeSchema,
+  })
+  .meta({ title: 'Checkbox', 'x-i18n': { 'zh-CN': '复选框' } });
+
+const settingsSliderRowSchema = settingsRowSchema.extend({ appearance: settingsSliderAppearanceSchema });
+
+export const SettingsUiSchema = z
+  .object({
+    backdrop: z
+      .object({
+        mask: settingsImageSchema,
+        blurRadius: z.number().nonnegative().meta({ title: 'Blur Radius', 'x-i18n': { 'zh-CN': '模糊半径' } }),
+      })
+      .meta({ title: 'Backdrop', 'x-i18n': { 'zh-CN': '遮罩' } }),
+    panel: z
+      .object({ src: settingsImageSchema, position: positionSchema, pivot: pivotSchema })
+      .meta({ title: 'Panel', 'x-i18n': { 'zh-CN': '面板' } }),
+    title: settingsTextBlockSchema.meta({ title: 'Title', 'x-i18n': { 'zh-CN': '标题' } }),
+    closeButton: z
+      .object({ position: positionSchema, fileNames: buttonSchema })
+      .meta({ title: 'Close Button', 'x-i18n': { 'zh-CN': '关闭按钮' } }),
+    items: z
+      .object({
+        display: settingsRowSchema
+          .extend({ appearance: settingsSelectAppearanceSchema })
+          .meta({ title: 'Window Size', 'x-i18n': { 'zh-CN': '窗口尺寸' } }),
+        volume_bgm: settingsSliderRowSchema.meta({ title: 'Music Volume', 'x-i18n': { 'zh-CN': '背景音量' } }),
+        volume_se: settingsSliderRowSchema.meta({ title: 'Sound Volume', 'x-i18n': { 'zh-CN': '音效音量' } }),
+        volume_voice: settingsSliderRowSchema.meta({ title: 'Voice Volume', 'x-i18n': { 'zh-CN': '语音音量' } }),
+        text_speed: settingsSliderRowSchema.meta({ title: 'Text Speed', 'x-i18n': { 'zh-CN': '文字速度' } }),
+        auto_interval: settingsSliderRowSchema.meta({ title: 'Auto Interval', 'x-i18n': { 'zh-CN': '自动间隔' } }),
+        skip_voice: settingsRowSchema
+          .extend({ appearance: settingsCheckboxAppearanceSchema })
+          .meta({ title: 'Skip Voice', 'x-i18n': { 'zh-CN': '跳过语音' } }),
+      })
+      .meta({ title: 'Settings Items', 'x-i18n': { 'zh-CN': '设置项' } }),
+    preview: z
+      .object({
+        visible: settingsVisibleSchema,
+        src: settingsImageSchema,
+        position: positionSchema,
+        content: settingsTextBlockSchema.meta({ title: 'Sample Text', 'x-i18n': { 'zh-CN': '示例文字' } }),
+        printSpeed: printSpeedSchema,
+      })
+      .meta({ title: 'Text Speed Preview', 'x-i18n': { 'zh-CN': '文字速度预览' } }),
+    hoverSound: settingsAudioSchema.meta({ title: 'Hover Sound', 'x-i18n': { 'zh-CN': '悬停音效' } }),
+    backSound: settingsAudioSchema.meta({ title: 'Back Sound', 'x-i18n': { 'zh-CN': '返回音效' } }),
+    displayOptions: z
+      .array(
+        z.object({
+          text: settingsTextSchema,
+          display: settingsDisplaySchema.meta({ title: 'Display', 'x-i18n': { 'zh-CN': '显示模式' } }),
+        }),
+      )
+      .meta({
+        title: 'Window Options',
+        'x-i18n': { 'zh-CN': '窗口选项' },
+        'x-i18n-desc': { 'zh-CN': '按列表顺序显示在窗口尺寸下拉框中' },
+      }),
+  })
+  .describe('Settings overlay UI configuration')
+  .meta({
+    title: 'Settings',
+    'x-i18n': { 'zh-CN': '设置界面' },
+    'x-i18n-desc': { 'zh-CN': '设置浮层的布局、素材和窗口选项' },
+  });
+
 export const GameUiSchema = z.object({
   stage: StageUiSchema,
   title: TitleUiSchema,
   menu: MenuUiSchema,
   saveload: SaveLoadUiSchema,
+  settings: SettingsUiSchema,
   confirm: ConfirmUiSchema,
 });
 
@@ -1967,6 +2125,11 @@ export type MenuButtonAction = z.infer<typeof MenuButtonActionUiSchema>;
 export type MenuButtonUiData = z.infer<typeof MenuButtonUiSchema>;
 export type MenuUiData = z.infer<typeof MenuUiSchema>;
 export type SaveLoadUiData = z.infer<typeof SaveLoadUiSchema>;
+export type SettingsUiData = z.infer<typeof SettingsUiSchema>;
+export type DisplaySettings = z.infer<typeof settingsDisplaySchema>;
+export type SelectAppearanceUiData = z.infer<typeof settingsSelectAppearanceSchema>;
+export type SliderAppearanceUiData = z.infer<typeof settingsSliderAppearanceSchema>;
+export type CheckboxAppearanceUiData = z.infer<typeof settingsCheckboxAppearanceSchema>;
 export type BacklogUiData = z.infer<typeof BacklogUiSchema>;
 export type ConfirmUiData = z.infer<typeof ConfirmUiSchema>;
 export type TextStyleUiData = z.infer<typeof textStyleSchema>;
