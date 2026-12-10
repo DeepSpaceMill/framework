@@ -1599,11 +1599,13 @@ const OptionShowCommandSchema = z
     saveTo: z
       .string()
       .optional()
-      .describe('Local variable name to save the selected value to')
+      .describe('Variable to save the selected value to; written to the local scope at runtime')
       .meta({
-        title: 'Save To',
-        'x-i18n': { 'zh-CN': '局部变量' },
-        'x-i18n-desc': { 'zh-CN': '保存选择结果的局部变量名' },
+        title: 'Variable',
+        format: 'variable',
+        'x-variable-scope': 'local',
+        'x-i18n': { 'zh-CN': '变量' },
+        'x-i18n-desc': { 'zh-CN': '保存选择结果的变量（写入局部作用域）' },
       }),
   })
   .describe('Show all pending selection options and wait for the player to choose')

@@ -1,4 +1,4 @@
-import { executePluginCommand, setDefaultAutoTailMs } from '@momoyu-ink/kit';
+import { executePluginCommand, setDefaultAutoTailMs, setPermanentVariable } from '@momoyu-ink/kit';
 import debounce from 'lodash.debounce';
 import { proxy, snapshot, subscribe } from 'valtio';
 import { subscribeKey } from 'valtio/utils';
@@ -86,11 +86,7 @@ executePluginCommand('audio', {
 
 // subscribe to changes and save to permanent variables
 const saveSettings = debounce(() => {
-  executePluginCommand('scenario', {
-    subCommand: 'setPermanentVariable',
-    key: 'settings',
-    value: snapshot(settingsState),
-  });
+  setPermanentVariable('settings', snapshot(settingsState));
 }, 300);
 subscribe(settingsState, () => {
   saveSettings();

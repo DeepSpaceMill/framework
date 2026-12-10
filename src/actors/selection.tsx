@@ -1,8 +1,8 @@
 import {
   animated,
   Button,
-  executePluginCommand,
   nextLine,
+  setLocalVariable,
   useAutoBlocker,
   useIsSeeking,
   useSkipBlocker,
@@ -53,11 +53,7 @@ export function SelectionActor() {
     clickSound();
 
     if (selectionState.saveTo) {
-      executePluginCommand('scenario', {
-        subCommand: 'setLocalVariable',
-        name: selectionState.saveTo,
-        value,
-      });
+      setLocalVariable(selectionState.saveTo, value);
     }
 
     gameState.selection.visible = false;

@@ -547,6 +547,7 @@ declare module '@momoyu-ink/kit' {
 | API | 说明 |
 |-----|------|
 | `executePluginCommand(plugin, payload)` | 调引擎插件（`audio` / `scenario` / `system` / `gamepad` / …） |
+| `setLocalVariable(name, value)` / `setVariable(name, value)` / `setPermanentVariable(name, value)` | 写剧本变量。**优先用这三个**，不要直接对 `scenario` 插件发 `setLocalVariable` 等子命令：直接发命令会绕过 kit 的变量代理，编辑器调试面板只能等到下一次快照才看到新值 |
 | `executeNodeCommand(nodeId, payload)` | 调节点命令（一般通过 `node.executeCommand(payload)` 间接使用） |
 | `addEventListener(name, handler)` | 监听引擎事件，返回 cleanup 函数 |
 | `getStageSize()` | 获取舞台尺寸与缩放因子 |

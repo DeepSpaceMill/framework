@@ -1,4 +1,12 @@
-import { executePluginCommand, getNavigator, getSeekingType, TextLine, type CommandHandler, type TextLineHandler } from '@momoyu-ink/kit';
+import {
+  executePluginCommand,
+  getNavigator,
+  getSeekingType,
+  setLocalVariable,
+  TextLine,
+  type CommandHandler,
+  type TextLineHandler,
+} from '@momoyu-ink/kit';
 import {
   gameState,
   resetGameState,
@@ -961,11 +969,7 @@ export const handleAchievementClearAll: CommandHandler<ScenarioCommandSchemaType
 export const handleAchievementGet: CommandHandler<ScenarioCommandSchemaType> = (cmd, _control) => {
   if (cmd.command !== 'achievementGet' || getSeekingType() === 'warp') return;
   const achieved = executePluginCommand('steam', { subCommand: 'achievementGet', name: cmd.name });
-  executePluginCommand('scenario', {
-    subCommand: 'setLocalVariable',
-    name: cmd.saveTo,
-    value: achieved,
-  });
+  setLocalVariable(cmd.saveTo, achieved);
 };
 
 /** Show Steam achievement progress without storing it. */

@@ -5746,13 +5746,15 @@
           "const": "optionShow"
         },
         "saveTo": {
-          "description": "Local variable name to save the selected value to",
-          "title": "Save To",
+          "description": "Variable to save the selected value to; written to the local scope at runtime",
+          "title": "Variable",
+          "format": "variable",
+          "x-variable-scope": "local",
           "x-i18n": {
-            "zh-CN": "局部变量"
+            "zh-CN": "变量"
           },
           "x-i18n-desc": {
-            "zh-CN": "保存选择结果的局部变量名"
+            "zh-CN": "保存选择结果的变量（写入局部作用域）"
           },
           "type": "string"
         }
