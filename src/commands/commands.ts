@@ -1472,11 +1472,13 @@ const AchievementGetCommandSchema = z
     name: achievementName,
     saveTo: z
       .string()
-      .describe('Local variable name to save the achievement state to')
+      .describe('Variable to save the achievement state to; written to the local scope at runtime')
       .meta({
-        title: 'Save To',
-        'x-i18n': { 'zh-CN': '局部变量' },
-        'x-i18n-desc': { 'zh-CN': '保存成就是否已解锁的局部变量名' },
+        title: 'Variable',
+        format: 'variable',
+        'x-variable-scope': 'local',
+        'x-i18n': { 'zh-CN': '变量' },
+        'x-i18n-desc': { 'zh-CN': '保存成就是否已解锁的变量（写入局部作用域）' },
       }),
   })
   .describe('Get whether a Steam achievement is unlocked')

@@ -5537,13 +5537,15 @@
         },
         "saveTo": {
           "type": "string",
-          "description": "Local variable name to save the achievement state to",
-          "title": "Save To",
+          "description": "Variable to save the achievement state to; written to the local scope at runtime",
+          "title": "Variable",
+          "format": "variable",
+          "x-variable-scope": "local",
           "x-i18n": {
-            "zh-CN": "局部变量"
+            "zh-CN": "变量"
           },
           "x-i18n-desc": {
-            "zh-CN": "保存成就是否已解锁的局部变量名"
+            "zh-CN": "保存成就是否已解锁的变量（写入局部作用域）"
           }
         }
       },
