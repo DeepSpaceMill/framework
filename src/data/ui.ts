@@ -2076,6 +2076,9 @@ export const SettingsUiSchema = z
         skip_voice: settingsRowSchema
           .extend({ appearance: settingsCheckboxAppearanceSchema })
           .meta({ title: 'Skip Voice', 'x-i18n': { 'zh-CN': '跳过语音' } }),
+        skip_read_only: settingsRowSchema
+          .extend({ appearance: settingsCheckboxAppearanceSchema })
+          .meta({ title: 'Skip Read Only', 'x-i18n': { 'zh-CN': '仅跳过已读' } }),
       })
       .meta({ title: 'Settings Items', 'x-i18n': { 'zh-CN': '设置项' } }),
     preview: z

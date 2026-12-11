@@ -15,6 +15,7 @@ import { Slider } from '../components/slider';
 import { settingsState } from '../state/settings';
 
 const SLIDER_KEYS = ['volume_bgm', 'volume_se', 'volume_voice', 'text_speed', 'auto_interval'] as const;
+const CHECKBOX_KEYS = ['skip_voice', 'skip_read_only'] as const;
 const PANEL_TRANSITION = {
   from: {
     opacity: 0,
@@ -124,17 +125,21 @@ export function Settings() {
               />
             ),
         )}
-        {ui.items.skip_voice.visible && (
-          <Checkbox
-            label="skip_voice"
-            {...ui.items.skip_voice.controlPosition}
-            appearance={ui.items.skip_voice.appearance}
-            checked={settings.skip_voice}
-            onCheckedChange={(checked) => {
-              settingsState.skip_voice = checked;
-            }}
-            onMouseEnter={hoverButtonSound}
-          />
+        {CHECKBOX_KEYS.map(
+          (key) =>
+            ui.items[key].visible && (
+              <Checkbox
+                key={key}
+                label={key}
+                {...ui.items[key].controlPosition}
+                appearance={ui.items[key].appearance}
+                checked={settings[key]}
+                onCheckedChange={(checked) => {
+                  settingsState[key] = checked;
+                }}
+                onMouseEnter={hoverButtonSound}
+              />
+            ),
         )}
         {ui.preview.visible && (
           <sprite
