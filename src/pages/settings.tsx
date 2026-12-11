@@ -205,6 +205,19 @@ export function Settings() {
                 onMouseEnter={hoverButtonSound}
               />
             </hbox>
+            <hbox width={581} height={54} justifyContent="space-between">
+              <text text="仅跳过已读" fontSize={36} fillColor="#ffffff" />
+              <Checkbox
+                y={3}
+                mode="nineslice"
+                bounds={[0.01, 0.01, 0.98, 0.01]}
+                targetWidth={401}
+                targetHeight={48}
+                checked={settings.skip_read_only}
+                onCheckedChange={(checked) => setValue('skip_read_only', checked)}
+                onMouseEnter={hoverButtonSound}
+              />
+            </hbox>
           </vbox>
         </hbox>
 

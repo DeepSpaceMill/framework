@@ -274,50 +274,50 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@momoyu-ink/cli-darwin-arm64@npm:0.11.0":
-  version: 0.11.0
-  resolution: "@momoyu-ink/cli-darwin-arm64@npm:0.11.0"
+"@momoyu-ink/cli-darwin-arm64@npm:0.12.0":
+  version: 0.12.0
+  resolution: "@momoyu-ink/cli-darwin-arm64@npm:0.12.0"
   conditions: os=darwin & cpu=arm64
   languageName: node
   linkType: hard
 
-"@momoyu-ink/cli-darwin-x64@npm:0.11.0":
-  version: 0.11.0
-  resolution: "@momoyu-ink/cli-darwin-x64@npm:0.11.0"
+"@momoyu-ink/cli-darwin-x64@npm:0.12.0":
+  version: 0.12.0
+  resolution: "@momoyu-ink/cli-darwin-x64@npm:0.12.0"
   conditions: os=darwin & cpu=x64
   languageName: node
   linkType: hard
 
-"@momoyu-ink/cli-linux-arm64@npm:0.11.0":
-  version: 0.11.0
-  resolution: "@momoyu-ink/cli-linux-arm64@npm:0.11.0"
+"@momoyu-ink/cli-linux-arm64@npm:0.12.0":
+  version: 0.12.0
+  resolution: "@momoyu-ink/cli-linux-arm64@npm:0.12.0"
   conditions: os=linux & cpu=arm64
   languageName: node
   linkType: hard
 
-"@momoyu-ink/cli-linux-x64@npm:0.11.0":
-  version: 0.11.0
-  resolution: "@momoyu-ink/cli-linux-x64@npm:0.11.0"
+"@momoyu-ink/cli-linux-x64@npm:0.12.0":
+  version: 0.12.0
+  resolution: "@momoyu-ink/cli-linux-x64@npm:0.12.0"
   conditions: os=linux & cpu=x64
   languageName: node
   linkType: hard
 
-"@momoyu-ink/cli-win32-x64@npm:0.11.0":
-  version: 0.11.0
-  resolution: "@momoyu-ink/cli-win32-x64@npm:0.11.0"
+"@momoyu-ink/cli-win32-x64@npm:0.12.0":
+  version: 0.12.0
+  resolution: "@momoyu-ink/cli-win32-x64@npm:0.12.0"
   conditions: os=win32 & cpu=x64
   languageName: node
   linkType: hard
 
-"@momoyu-ink/cli@npm:^0.11.0":
-  version: 0.11.0
-  resolution: "@momoyu-ink/cli@npm:0.11.0"
+"@momoyu-ink/cli@npm:^0.12.0":
+  version: 0.12.0
+  resolution: "@momoyu-ink/cli@npm:0.12.0"
   dependencies:
-    "@momoyu-ink/cli-darwin-arm64": "npm:0.11.0"
-    "@momoyu-ink/cli-darwin-x64": "npm:0.11.0"
-    "@momoyu-ink/cli-linux-arm64": "npm:0.11.0"
-    "@momoyu-ink/cli-linux-x64": "npm:0.11.0"
-    "@momoyu-ink/cli-win32-x64": "npm:0.11.0"
+    "@momoyu-ink/cli-darwin-arm64": "npm:0.12.0"
+    "@momoyu-ink/cli-darwin-x64": "npm:0.12.0"
+    "@momoyu-ink/cli-linux-arm64": "npm:0.12.0"
+    "@momoyu-ink/cli-linux-x64": "npm:0.12.0"
+    "@momoyu-ink/cli-win32-x64": "npm:0.12.0"
     jiti: "npm:^2.4.2"
   dependenciesMeta:
     "@momoyu-ink/cli-darwin-arm64":
@@ -332,7 +332,7 @@ __metadata:
       optional: true
   bin:
     moyu: bin/moyu.js
-  checksum: 10c0/518dba9f8ab48c197a08d17bdaf74e56fd10765db2d9cab0243a7ad5970274bcc3bbcf00a210d4653ff6a7fe8dab4feaeca0f041df368661dc72bcecd0ad0b04
+  checksum: 10c0/bf766aa092288ed45373808c1ca64964c8fa1da535fa8a1d99fc122183bb315dc6f2cd65eab0e3051a2e78d6f53c670976f3f57450fcbc59425efe8d7ed219e0
   languageName: node
   linkType: hard
 
@@ -341,8 +341,8 @@ __metadata:
   resolution: "@momoyu-ink/framework@workspace:."
   dependencies:
     "@biomejs/biome": "npm:^2.1.4"
-    "@momoyu-ink/cli": "npm:^0.11.0"
-    "@momoyu-ink/kit": "npm:^0.14.2"
+    "@momoyu-ink/cli": "npm:^0.12.0"
+    "@momoyu-ink/kit": "npm:^0.15.0"
     "@rspack/cli": "npm:^1.7.11"
     "@rspack/core": "npm:^1.7.11"
     "@rspack/plugin-react-refresh": "npm:^1.6.2"
@@ -362,9 +362,9 @@ __metadata:
   languageName: unknown
   linkType: soft
 
-"@momoyu-ink/kit@npm:^0.14.2":
-  version: 0.14.2
-  resolution: "@momoyu-ink/kit@npm:0.14.2"
+"@momoyu-ink/kit@npm:^0.15.0":
+  version: 0.15.0
+  resolution: "@momoyu-ink/kit@npm:0.15.0"
   dependencies:
     "@react-spring/animated": "npm:^10.0.3"
     "@react-spring/core": "npm:^10.0.3"
@@ -376,7 +376,7 @@ __metadata:
     zod: "npm:^4.2.0"
   peerDependencies:
     react: ^19.2.1
-  checksum: 10c0/c0ad53d2193eefb93843a03bf2966ade51da1b7d534ec2a29cf36fc7e81a14a48f5ae7f69382ac514dd3232d900616ccb06a8f0eb5e6f1e1dc6f335b61b7e717
+  checksum: 10c0/24a36bf6e1792b436012125844b1ac2dc27c1e01c055ffec7e129e4a76570b2f59ea2ee73da8121533024bf48c7ba08791935bfb3c76ce9b97e8badf6d70ac2e
   languageName: node
   linkType: hard
 

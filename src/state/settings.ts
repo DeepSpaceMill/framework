@@ -1,4 +1,4 @@
-import { executePluginCommand, setDefaultAutoTailMs } from '@momoyu-ink/kit';
+import { executePluginCommand, setDefaultAutoTailMs, setSkipReadOnly } from '@momoyu-ink/kit';
 import debounce from 'lodash.debounce';
 import { proxy, subscribe } from 'valtio';
 import { subscribeKey } from 'valtio/utils';
@@ -17,6 +17,8 @@ export interface SettingsData extends Record<string, any> {
   text_speed: number;
   auto_interval: number;
   skip_voice: boolean;
+  /** Skip only lines that were already read. */
+  skip_read_only: boolean;
 }
 
 // load settings from permanent variables
@@ -45,7 +47,14 @@ if (Object.keys(_settings).length === 0) {
     text_speed: 1,
     auto_interval: 0.8,
     skip_voice: false,
+    skip_read_only: true,
   });
+}
+
+// The read-only switch was added after existing settings were saved, so those
+// saves have no value for it. Read-only skipping is the default.
+if (typeof _settings.skip_read_only !== 'boolean') {
+  _settings.skip_read_only = true;
 }
 
 // apply display settings on load
@@ -53,6 +62,8 @@ setDisplay(_settings.display);
 
 // create proxy state
 export const settingsState = proxy<SettingsData>(_settings);
+
+setSkipReadOnly(settingsState.skip_read_only);
 
 setDefaultAutoTailMs(Number.isFinite(settingsState.auto_interval) ? settingsState.auto_interval * 1000 : 0);
 
@@ -98,6 +109,10 @@ subscribeKey(settingsState, 'display', (display) => {
 
 subscribeKey(settingsState, 'auto_interval', (autoInterval) => {
   setDefaultAutoTailMs(Number.isFinite(autoInterval) ? autoInterval * 1000 : 0);
+});
+
+subscribeKey(settingsState, 'skip_read_only', (value) => {
+  setSkipReadOnly(value);
 });
 
 subscribeKey(settingsState, 'volume_bgm', (volume) => {
