@@ -115,6 +115,120 @@ export interface FreeSpriteState {
   nextOrder: number;
 }
 
+export type ModelPresence = 'present' | 'entering' | 'leaving';
+
+export type SpinePhysicsMode = 'none' | 'pose' | 'update';
+
+/** Toggles forwarded to the `live2d` node as props. */
+export interface Live2dOptions {
+  physics: boolean;
+  pose: boolean;
+  blink: boolean;
+  breath: boolean;
+  look: boolean;
+  idle: boolean;
+  hitTest: boolean;
+}
+
+/**
+ * One-shot motion request. The seq bump is what makes the actor dispatch it;
+ * the request itself is never stored in a save.
+ */
+export interface Live2dMotionRequest {
+  group: string;
+  index: number;
+  priority?: number;
+  fadeIn?: number;
+  fadeOut?: number;
+  loop: boolean;
+  seq: number;
+}
+
+export interface Live2dNode extends Animation {
+  name: string;
+  src: string;
+  presence: ModelPresence;
+  x: number;
+  y: number;
+  scale: number;
+  /** Target height in stage units; the actor derives the scale from `ready` metadata. */
+  fitHeight?: number;
+  pivot: Tuple2;
+  rotation: number;
+  opacity: number;
+  visible: boolean;
+  tint?: string;
+  zIndex: number;
+  order: number;
+  options: Live2dOptions;
+  /** `''` means no expression. */
+  expression: string;
+  /** Parameter overrides only; the model's own defaults stay untouched. */
+  parameters: Record<string, number>;
+  parts: Record<string, number>;
+  motion?: Live2dMotionRequest;
+}
+
+export interface Live2dState {
+  nodes: Record<string, Live2dNode>;
+  nextOrder: number;
+}
+
+/** One-shot track request; `mode` picks `setAnimation` or `addAnimation`. */
+export interface SpineAnimationRequest {
+  kind: 'animation';
+  track: number;
+  animation: string;
+  loop: boolean;
+  mix?: number;
+  delay?: number;
+  time?: number;
+  mode: 'replace' | 'queue';
+  seq: number;
+}
+
+/**
+ * One-shot Spine request. Expressions, skins and playback settings are state
+ * (node props); everything that has to happen once is a request.
+ */
+export type SpineRequest =
+  | SpineAnimationRequest
+  | { kind: 'clearTracks'; mix?: number; seq: number }
+  | { kind: 'attachment'; slot: string; attachment: string; seq: number }
+  | { kind: 'reset'; setupPose: boolean; physics: boolean; seq: number };
+
+export interface SpineNode extends Animation {
+  name: string;
+  src: string;
+  /** Empty means "next to the skeleton". */
+  atlas: string;
+  /** Empty means the model's default skin. */
+  skin: string;
+  timeScale: number;
+  paused: boolean;
+  physics: SpinePhysicsMode;
+  hitArea: boolean;
+  presence: ModelPresence;
+  x: number;
+  y: number;
+  scale: number;
+  /** Target height in stage units; the actor derives the scale from `ready` metadata. */
+  fitHeight?: number;
+  pivot: Tuple2;
+  rotation: number;
+  opacity: number;
+  visible: boolean;
+  tint?: string;
+  zIndex: number;
+  order: number;
+  requests: SpineRequest[];
+}
+
+export interface SpineState {
+  nodes: Record<string, SpineNode>;
+  nextOrder: number;
+}
+
 export interface TextBoxAvatarConfig {
   src: string;
   enable: boolean;
@@ -241,6 +355,8 @@ export interface GameState {
   sceneTransition: SceneTransitionState;
   character: CharacterState;
   freeSprite: FreeSpriteState;
+  live2d: Live2dState;
+  spine: SpineState;
   textbox: TextBoxState;
   bgm: BGMState;
   voice: VoiceState;
@@ -292,6 +408,14 @@ const gameStateDefaults: GameState = {
   freeSprite: {
     nodes: {},
     defaultTransitionEffect: { type: 'builtin', name: 'crossfade' },
+    nextOrder: 1,
+  },
+  live2d: {
+    nodes: {},
+    nextOrder: 1,
+  },
+  spine: {
+    nodes: {},
     nextOrder: 1,
   },
   textbox: {

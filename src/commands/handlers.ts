@@ -1,10 +1,21 @@
-import { executePluginCommand, getNavigator, getSeekingType, TextLine, type CommandHandler, type TextLineHandler } from '@momoyu-ink/kit';
+import {
+  executePluginCommand,
+  getNavigator,
+  getSeekingType,
+  TextLine,
+  type CommandHandler,
+  type TextLineHandler,
+  type Tuple2,
+} from '@momoyu-ink/kit';
 import {
   gameState,
   resetGameState,
   type FreeSpriteNode,
   type BuiltinTransitionEffect,
+  type Live2dNode,
+  type Live2dOptions,
   type SceneTransitionEffect,
+  type SpineNode,
   type TextBoxAvatarConfig,
 } from '../state/game';
 import { GamePage } from '../state/ui';
@@ -902,6 +913,441 @@ export const handleSpriteTransEffectReset: CommandHandler<ScenarioCommandSchemaT
   }
 
   node.transitionEffect = undefined;
+};
+
+// ---------------------------------------------------------------------------
+// Model command handlers (Live2D / Spine)
+// ---------------------------------------------------------------------------
+
+/** Monotonic counter for one-shot model requests; never saved. */
+let modelRequestSeq = 0;
+
+/** Transform fields shared by both model families. */
+interface ModelTransformPatch {
+  x?: number;
+  y?: number;
+  scale?: number;
+  fitHeight?: number;
+  pivot?: Tuple2;
+  rotation?: number;
+  opacity?: number;
+  visible?: boolean;
+  tint?: string;
+  zIndex?: number;
+  fadeTime?: number;
+}
+
+function applyModelTransform(node: Live2dNode | SpineNode, patch: ModelTransformPatch) {
+  if (patch.x !== undefined) node.x = patch.x;
+  if (patch.y !== undefined) node.y = patch.y;
+  if (patch.scale !== undefined) node.scale = patch.scale;
+  // A zero fit height is how a script turns the automatic fit scale back off.
+  if (patch.fitHeight !== undefined) node.fitHeight = patch.fitHeight > 0 ? patch.fitHeight : undefined;
+  if (patch.pivot !== undefined) node.pivot = patch.pivot;
+  if (patch.rotation !== undefined) node.rotation = patch.rotation;
+  if (patch.opacity !== undefined) node.opacity = patch.opacity;
+  if (patch.visible !== undefined) node.visible = patch.visible;
+  if (patch.tint !== undefined) node.tint = patch.tint;
+  if (patch.zIndex !== undefined) node.zIndex = patch.zIndex;
+  if (patch.fadeTime !== undefined) node.fadeTime = patch.fadeTime;
+}
+
+function getDefaultLive2dNode(name: string, src: string): Live2dNode {
+  return {
+    name,
+    src,
+    presence: 'entering',
+    x: 0,
+    y: 0,
+    scale: 1,
+    fitHeight: undefined,
+    pivot: [0.5, 1],
+    rotation: 0,
+    opacity: 1,
+    visible: false,
+    tint: undefined,
+    zIndex: 0,
+    order: gameState.live2d.nextOrder++,
+    fadeTime: 500,
+    options: {
+      physics: true,
+      pose: true,
+      blink: true,
+      breath: true,
+      look: false,
+      idle: true,
+      hitTest: false,
+    },
+    expression: '',
+    parameters: {},
+    parts: {},
+    motion: undefined,
+  };
+}
+
+function getDefaultSpineNode(name: string, src: string): SpineNode {
+  return {
+    name,
+    src,
+    atlas: '',
+    skin: '',
+    timeScale: 1,
+    paused: false,
+    physics: 'update',
+    hitArea: false,
+    presence: 'entering',
+    x: 0,
+    y: 0,
+    scale: 1,
+    fitHeight: undefined,
+    pivot: [0.5, 1],
+    rotation: 0,
+    opacity: 1,
+    visible: false,
+    tint: undefined,
+    zIndex: 0,
+    order: gameState.spine.nextOrder++,
+    fadeTime: 500,
+    requests: [],
+  };
+}
+
+/** Newly added models start hidden so the actor can fade them in. */
+function markModelPresence(node: Live2dNode | SpineNode, targetVisible: boolean) {
+  if (targetVisible) {
+    node.visible = false;
+    node.presence = 'entering';
+  } else {
+    node.visible = false;
+    node.presence = 'present';
+  }
+}
+
+function patchLive2dOptions(node: Live2dNode, cmd: { [K in keyof Live2dOptions]?: Live2dOptions[K] }) {
+  if (cmd.physics !== undefined) node.options.physics = cmd.physics;
+  if (cmd.pose !== undefined) node.options.pose = cmd.pose;
+  if (cmd.blink !== undefined) node.options.blink = cmd.blink;
+  if (cmd.breath !== undefined) node.options.breath = cmd.breath;
+  if (cmd.look !== undefined) node.options.look = cmd.look;
+  if (cmd.idle !== undefined) node.options.idle = cmd.idle;
+  if (cmd.hitTest !== undefined) node.options.hitTest = cmd.hitTest;
+}
+
+/** Add a Live2D model or update it when the name already exists. */
+export const handleLive2d: CommandHandler<ScenarioCommandSchemaType> = (cmd, control) => {
+  if (cmd.command !== 'live2d') return;
+
+  const existing = gameState.live2d.nodes[cmd.name];
+  if (existing) {
+    const wasLeaving = existing.presence === 'leaving';
+    applyModelTransform(existing, cmd);
+    patchLive2dOptions(existing, cmd);
+    if (cmd.src !== undefined && existing.src !== cmd.src) {
+      existing.src = cmd.src;
+      // Expression, parameters and parts belong to the old model.
+      existing.expression = '';
+      existing.parameters = {};
+      existing.parts = {};
+      existing.motion = undefined;
+    }
+
+    // Re-showing a model that is fading out cancels the exit.
+    if (cmd.visible === true || (wasLeaving && cmd.visible !== false)) {
+      existing.visible = true;
+      existing.presence = 'present';
+    }
+  } else {
+    if (cmd.src === undefined) {
+      console.warn(`live2d: model "${cmd.name}" does not exist and has no src`);
+      return;
+    }
+
+    const node = getDefaultLive2dNode(cmd.name, cmd.src);
+    applyModelTransform(node, cmd);
+    patchLive2dOptions(node, cmd);
+    markModelPresence(node, cmd.visible ?? true);
+    gameState.live2d.nodes[cmd.name] = node;
+  }
+
+  if (!cmd.noWait) {
+    control.setWaiting(cmd.fadeTime, cmd.skippable);
+  }
+};
+
+/** Queue a one-shot motion. */
+export const handleLive2dMotion: CommandHandler<ScenarioCommandSchemaType> = (cmd, _control) => {
+  if (cmd.command !== 'live2dMotion') return;
+
+  const node = gameState.live2d.nodes[cmd.name];
+  if (!node) {
+    console.warn(`live2dMotion: model "${cmd.name}" not found`);
+    return;
+  }
+
+  node.motion = {
+    group: cmd.group,
+    index: cmd.index,
+    priority: cmd.priority,
+    fadeIn: cmd.fadeIn,
+    fadeOut: cmd.fadeOut,
+    loop: cmd.loop,
+    seq: ++modelRequestSeq,
+  };
+};
+
+export const handleLive2dExpression: CommandHandler<ScenarioCommandSchemaType> = (cmd, _control) => {
+  if (cmd.command !== 'live2dExpression') return;
+
+  const node = gameState.live2d.nodes[cmd.name];
+  if (!node) {
+    console.warn(`live2dExpression: model "${cmd.name}" not found`);
+    return;
+  }
+
+  node.expression = cmd.expression;
+};
+
+export const handleLive2dParam: CommandHandler<ScenarioCommandSchemaType> = (cmd, _control) => {
+  if (cmd.command !== 'live2dParam') return;
+
+  const node = gameState.live2d.nodes[cmd.name];
+  if (!node) {
+    console.warn(`live2dParam: model "${cmd.name}" not found`);
+    return;
+  }
+
+  node.parameters[cmd.id] = cmd.value;
+};
+
+export const handleLive2dParamReset: CommandHandler<ScenarioCommandSchemaType> = (cmd, _control) => {
+  if (cmd.command !== 'live2dParamReset') return;
+
+  const node = gameState.live2d.nodes[cmd.name];
+  if (!node) {
+    console.warn(`live2dParamReset: model "${cmd.name}" not found`);
+    return;
+  }
+
+  node.parameters = {};
+};
+
+export const handleLive2dPart: CommandHandler<ScenarioCommandSchemaType> = (cmd, _control) => {
+  if (cmd.command !== 'live2dPart') return;
+
+  const node = gameState.live2d.nodes[cmd.name];
+  if (!node) {
+    console.warn(`live2dPart: model "${cmd.name}" not found`);
+    return;
+  }
+
+  node.parts[cmd.part] = cmd.opacity;
+};
+
+export const handleLive2dRemove: CommandHandler<ScenarioCommandSchemaType> = (cmd, control) => {
+  if (cmd.command !== 'live2dRemove') return;
+
+  const node = gameState.live2d.nodes[cmd.name];
+  if (!node) {
+    console.warn(`live2dRemove: model "${cmd.name}" not found`);
+    return;
+  }
+
+  node.fadeTime = cmd.fadeTime;
+  node.visible = false;
+  node.presence = 'leaving';
+
+  if (!cmd.noWait) {
+    control.setWaiting(cmd.fadeTime, cmd.skippable);
+  }
+};
+
+export const handleLive2dClear: CommandHandler<ScenarioCommandSchemaType> = (cmd, control) => {
+  if (cmd.command !== 'live2dClear') return;
+
+  for (const node of Object.values(gameState.live2d.nodes)) {
+    node.fadeTime = cmd.fadeTime;
+    node.visible = false;
+    node.presence = 'leaving';
+  }
+
+  if (!cmd.noWait) {
+    control.setWaiting(cmd.fadeTime, cmd.skippable);
+  }
+};
+
+/** Add a Spine model or update it when the name already exists. */
+export const handleSpine: CommandHandler<ScenarioCommandSchemaType> = (cmd, control) => {
+  if (cmd.command !== 'spine') return;
+
+  const existing = gameState.spine.nodes[cmd.name];
+  if (existing) {
+    const wasLeaving = existing.presence === 'leaving';
+    const modelChanged =
+      (cmd.src !== undefined && existing.src !== cmd.src) ||
+      (cmd.atlas !== undefined && existing.atlas !== cmd.atlas);
+    applyModelTransform(existing, cmd);
+    if (cmd.atlas !== undefined) existing.atlas = cmd.atlas;
+    if (cmd.skin !== undefined) existing.skin = cmd.skin;
+    if (cmd.timeScale !== undefined) existing.timeScale = cmd.timeScale;
+    if (cmd.paused !== undefined) existing.paused = cmd.paused;
+    if (cmd.physics !== undefined) existing.physics = cmd.physics;
+    if (cmd.hitArea !== undefined) existing.hitArea = cmd.hitArea;
+
+    if (cmd.src !== undefined && existing.src !== cmd.src) {
+      existing.src = cmd.src;
+    }
+    if (modelChanged) {
+      existing.requests = [];
+    }
+
+    // Re-showing a model that is fading out cancels the exit.
+    if (cmd.visible === true || (wasLeaving && cmd.visible !== false)) {
+      existing.visible = true;
+      existing.presence = 'present';
+    }
+  } else {
+    if (cmd.src === undefined) {
+      console.warn(`spine: model "${cmd.name}" does not exist and has no src`);
+      return;
+    }
+
+    const node = getDefaultSpineNode(cmd.name, cmd.src);
+    applyModelTransform(node, cmd);
+    if (cmd.atlas !== undefined) node.atlas = cmd.atlas;
+    if (cmd.skin !== undefined) node.skin = cmd.skin;
+    if (cmd.timeScale !== undefined) node.timeScale = cmd.timeScale;
+    if (cmd.paused !== undefined) node.paused = cmd.paused;
+    if (cmd.physics !== undefined) node.physics = cmd.physics;
+    if (cmd.hitArea !== undefined) node.hitArea = cmd.hitArea;
+    markModelPresence(node, cmd.visible ?? true);
+    gameState.spine.nodes[cmd.name] = node;
+  }
+
+  if (!cmd.noWait) {
+    control.setWaiting(cmd.fadeTime, cmd.skippable);
+  }
+};
+
+function requireSpineNode(command: string, name: string): SpineNode | undefined {
+  const node = gameState.spine.nodes[name];
+  if (!node) {
+    console.warn(`${command}: model "${name}" not found`);
+  }
+
+  return node;
+}
+
+export const handleSpineAnimation: CommandHandler<ScenarioCommandSchemaType> = (cmd, _control) => {
+  if (cmd.command !== 'spineAnimation') return;
+
+  const node = requireSpineNode('spineAnimation', cmd.name);
+  if (!node) return;
+
+  node.requests.push({
+    kind: 'animation',
+    track: cmd.track,
+    animation: cmd.animation,
+    loop: cmd.loop,
+    mix: cmd.mix,
+    delay: cmd.delay,
+    time: cmd.time,
+    mode: 'replace',
+    seq: ++modelRequestSeq,
+  });
+};
+
+export const handleSpineQueue: CommandHandler<ScenarioCommandSchemaType> = (cmd, _control) => {
+  if (cmd.command !== 'spineQueue') return;
+
+  const node = requireSpineNode('spineQueue', cmd.name);
+  if (!node) return;
+
+  node.requests.push({
+    kind: 'animation',
+    track: cmd.track,
+    animation: cmd.animation,
+    loop: cmd.loop,
+    mix: cmd.mix,
+    delay: cmd.delay,
+    time: cmd.time,
+    mode: 'queue',
+    seq: ++modelRequestSeq,
+  });
+};
+
+export const handleSpineClearTracks: CommandHandler<ScenarioCommandSchemaType> = (cmd, _control) => {
+  if (cmd.command !== 'spineClearTracks') return;
+
+  const node = requireSpineNode('spineClearTracks', cmd.name);
+  if (!node) return;
+
+  node.requests.push({ kind: 'clearTracks', mix: cmd.mix, seq: ++modelRequestSeq });
+};
+
+export const handleSpineSkin: CommandHandler<ScenarioCommandSchemaType> = (cmd, _control) => {
+  if (cmd.command !== 'spineSkin') return;
+
+  const node = requireSpineNode('spineSkin', cmd.name);
+  if (!node) return;
+
+  node.skin = cmd.skin;
+};
+
+export const handleSpineAttachment: CommandHandler<ScenarioCommandSchemaType> = (cmd, _control) => {
+  if (cmd.command !== 'spineAttachment') return;
+
+  const node = requireSpineNode('spineAttachment', cmd.name);
+  if (!node) return;
+
+  node.requests.push({ kind: 'attachment', slot: cmd.slot, attachment: cmd.attachment, seq: ++modelRequestSeq });
+};
+
+export const handleSpinePause: CommandHandler<ScenarioCommandSchemaType> = (cmd, _control) => {
+  if (cmd.command !== 'spinePause') return;
+
+  const node = requireSpineNode('spinePause', cmd.name);
+  if (!node) return;
+
+  if (cmd.paused !== undefined) node.paused = cmd.paused;
+  if (cmd.timeScale !== undefined) node.timeScale = cmd.timeScale;
+};
+
+export const handleSpineReset: CommandHandler<ScenarioCommandSchemaType> = (cmd, _control) => {
+  if (cmd.command !== 'spineReset') return;
+
+  const node = requireSpineNode('spineReset', cmd.name);
+  if (!node) return;
+
+  node.requests.push({ kind: 'reset', setupPose: cmd.setupPose, physics: cmd.physics, seq: ++modelRequestSeq });
+};
+
+export const handleSpineRemove: CommandHandler<ScenarioCommandSchemaType> = (cmd, control) => {
+  if (cmd.command !== 'spineRemove') return;
+
+  const node = requireSpineNode('spineRemove', cmd.name);
+  if (!node) return;
+
+  node.fadeTime = cmd.fadeTime;
+  node.visible = false;
+  node.presence = 'leaving';
+
+  if (!cmd.noWait) {
+    control.setWaiting(cmd.fadeTime, cmd.skippable);
+  }
+};
+
+export const handleSpineClear: CommandHandler<ScenarioCommandSchemaType> = (cmd, control) => {
+  if (cmd.command !== 'spineClear') return;
+
+  for (const node of Object.values(gameState.spine.nodes)) {
+    node.fadeTime = cmd.fadeTime;
+    node.visible = false;
+    node.presence = 'leaving';
+  }
+
+  if (!cmd.noWait) {
+    control.setWaiting(cmd.fadeTime, cmd.skippable);
+  }
 };
 
 // ---------------------------------------------------------------------------

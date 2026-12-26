@@ -1544,6 +1544,590 @@ const SpriteTransEffectResetCommandSchema = z
   });
 
 /* ------------------------------------------------------------------ */
+/*  Model Commands (Live2D / Spine)                                    */
+/* ------------------------------------------------------------------ */
+
+const modelName = z
+  .string()
+  .describe('Model node name')
+  .meta({
+    title: 'Name',
+    'x-i18n': { 'zh-CN': '名称' },
+    'x-i18n-desc': { 'zh-CN': '模型节点名称，要求全局唯一；同名视为局部更新' },
+  });
+
+const live2dSrc = z
+  .string()
+  .describe('Live2D model path (.model3.json)')
+  .meta({
+    title: 'Model',
+    format: 'asset',
+    'x-asset-kind': 'live2d',
+    'x-i18n': { 'zh-CN': '模型' },
+    'x-i18n-desc': { 'zh-CN': 'Live2D 模型路径，指向 .model3.json' },
+  });
+
+const spineSrc = z
+  .string()
+  .describe('Spine skeleton path (.json or .skel)')
+  .meta({
+    title: 'Skeleton',
+    format: 'asset',
+    'x-asset-kind': 'spine',
+    'x-i18n': { 'zh-CN': '骨骼' },
+    'x-i18n-desc': { 'zh-CN': 'Spine 骨骼路径，可选 .json 或 .skel' },
+  });
+
+const spineAtlas = z
+  .string()
+  .describe('Spine atlas path; empty means next to the skeleton')
+  .meta({
+    title: 'Atlas',
+    format: 'asset',
+    'x-asset-kind': 'spine-atlas',
+    'x-i18n': { 'zh-CN': '图集' },
+    'x-i18n-desc': { 'zh-CN': 'Spine 图集路径；留空表示与骨骼同目录推导' },
+  });
+
+const modelFitHeight = z
+  .number()
+  .nonnegative()
+  .describe('Target height in stage units; 0 disables the automatic fit scale')
+  .meta({
+    title: 'Fit Height',
+    'x-i18n': { 'zh-CN': '适配高度' },
+    'x-i18n-desc': { 'zh-CN': '目标高度（舞台单位），按模型元数据自动换算缩放；0 表示关闭' },
+  });
+
+const live2dOptionProp = (title: string, description: string, zhTitle: string, zhDescription: string) =>
+  z
+    .boolean()
+    .optional()
+    .describe(description)
+    .meta({ title, 'x-i18n': { 'zh-CN': zhTitle }, 'x-i18n-desc': { 'zh-CN': zhDescription } });
+
+const spinePhysics = z
+  .enum(['none', 'pose', 'update'])
+  .describe('Physics mode: none, pose, or update')
+  .meta({
+    title: 'Physics',
+    'x-i18n': { 'zh-CN': '物理' },
+    'x-i18n-desc': { 'zh-CN': '物理模式，可选 none / pose / update' },
+  });
+
+/** Transform fields shared by the two model families. */
+const modelTransformProps = {
+  x: posX.optional(),
+  y: posY.optional(),
+  scale: nodeScale.optional(),
+  fitHeight: modelFitHeight.optional(),
+  pivot: nodePivot.optional(),
+  rotation: nodeRotation.optional(),
+  opacity: nodeOpacity.optional(),
+  visible: nodeVisible.optional(),
+  tint: tint.optional(),
+  zIndex: nodeZIndex.optional(),
+};
+
+const modelPresenceProps = {
+  fadeTime: fadeTime(500),
+  skippable: skippable(false),
+  noWait: noWait(true),
+};
+
+const Live2dCommandSchema = z
+  .object({
+    command: z.literal('live2d'),
+    name: modelName,
+    src: live2dSrc.optional(),
+    ...modelTransformProps,
+    physics: live2dOptionProp('Physics', 'Whether physics runs', '物理', '是否启用物理'),
+    pose: live2dOptionProp('Pose', 'Whether the pose is applied', '姿态', '是否应用姿态'),
+    blink: live2dOptionProp('Blink', 'Whether the model blinks', '眨眼', '是否自动眨眼'),
+    breath: live2dOptionProp('Breath', 'Whether the model breathes', '呼吸', '是否自动呼吸'),
+    look: live2dOptionProp('Look', 'Whether the model follows the pointer', '目光跟随', '是否跟随指针'),
+    idle: live2dOptionProp('Idle', 'Whether idle motions play', '自动待机', '是否自动播放待机动作'),
+    hitTest: live2dOptionProp('Hit Test', 'Whether presses report hit areas', '命中检测', '是否在按下时上报命中区域'),
+    ...modelPresenceProps,
+  })
+  .describe('Add a Live2D model, or update it when the name already exists')
+  .meta({
+    title: 'Live2D Model',
+    'x-i18n': { 'zh-CN': 'Live2D 模型' },
+    'x-i18n-desc': { 'zh-CN': '添加一个 Live2D 模型；同名已存在时按局部更新处理' },
+  });
+
+const Live2dMotionCommandSchema = z
+  .object({
+    command: z.literal('live2dMotion'),
+    name: modelName,
+    group: z
+      .string()
+      .describe('Motion group name')
+      .meta({
+        title: 'Group',
+        'x-i18n': { 'zh-CN': '动作组' },
+        'x-i18n-desc': { 'zh-CN': '动作组名称，例如 Idle' },
+      }),
+    index: z
+      .number()
+      .int()
+      .min(0)
+      .optional()
+      .default(0)
+      .describe('Motion index inside the group')
+      .meta({
+        title: 'Index',
+        'x-i18n': { 'zh-CN': '序号' },
+        'x-i18n-desc': { 'zh-CN': '动作组内的动作序号，从 0 开始' },
+      }),
+    priority: z
+      .number()
+      .int()
+      .optional()
+      .default(2)
+      .describe('Motion priority: 0 none, 1 idle, 2 normal, 3 force')
+      .meta({
+        title: 'Priority',
+        'x-i18n': { 'zh-CN': '优先级' },
+        'x-i18n-desc': { 'zh-CN': '动作优先级，0 不替换 / 1 待机 / 2 普通 / 3 强制' },
+      }),
+    fadeIn: z
+      .number()
+      .optional()
+      .describe('Fade-in seconds; negative keeps the model value')
+      .meta({
+        title: 'Fade In',
+        'x-i18n': { 'zh-CN': '淡入' },
+        'x-i18n-desc': { 'zh-CN': '淡入时间（秒）；负值沿用模型文件中的值' },
+      }),
+    fadeOut: z
+      .number()
+      .optional()
+      .describe('Fade-out seconds; negative keeps the model value')
+      .meta({
+        title: 'Fade Out',
+        'x-i18n': { 'zh-CN': '淡出' },
+        'x-i18n-desc': { 'zh-CN': '淡出时间（秒）；负值沿用模型文件中的值' },
+      }),
+    loop: loop(false),
+  })
+  .describe('Play a motion on a Live2D model')
+  .meta({
+    title: 'Live2D Motion',
+    'x-i18n': { 'zh-CN': 'Live2D 动作' },
+    'x-i18n-desc': { 'zh-CN': '在 Live2D 模型上播放一段动作' },
+  });
+
+const Live2dExpressionCommandSchema = z
+  .object({
+    command: z.literal('live2dExpression'),
+    name: modelName,
+    expression: z
+      .string()
+      .optional()
+      .default('')
+      .describe('Expression name; empty clears the current expression')
+      .meta({
+        title: 'Expression',
+        'x-i18n': { 'zh-CN': '表情' },
+        'x-i18n-desc': { 'zh-CN': '表情名称；留空表示清除当前表情' },
+      }),
+  })
+  .describe('Set or clear the expression of a Live2D model')
+  .meta({
+    title: 'Live2D Expression',
+    'x-i18n': { 'zh-CN': 'Live2D 表情' },
+    'x-i18n-desc': { 'zh-CN': '设置或清除 Live2D 模型的表情' },
+  });
+
+const Live2dParamCommandSchema = z
+  .object({
+    command: z.literal('live2dParam'),
+    name: modelName,
+    id: z
+      .string()
+      .describe('Parameter id')
+      .meta({
+        title: 'Parameter',
+        'x-i18n': { 'zh-CN': '参数' },
+        'x-i18n-desc': { 'zh-CN': '参数 ID，例如 ParamAngleX' },
+      }),
+    value: z
+      .number()
+      .describe('Parameter value')
+      .meta({
+        title: 'Value',
+        'x-i18n': { 'zh-CN': '数值' },
+        'x-i18n-desc': { 'zh-CN': '参数数值' },
+      }),
+  })
+  .describe('Override one parameter of a Live2D model')
+  .meta({
+    title: 'Live2D Parameters',
+    'x-i18n': { 'zh-CN': 'Live2D 参数' },
+    'x-i18n-desc': { 'zh-CN': '覆盖 Live2D 模型的参数值' },
+  });
+
+const Live2dParamResetCommandSchema = z
+  .object({
+    command: z.literal('live2dParamReset'),
+    name: modelName,
+  })
+  .describe('Clear all parameter overrides of a Live2D model')
+  .meta({
+    title: 'Reset Live2D Parameters',
+    'x-i18n': { 'zh-CN': '重置 Live2D 参数' },
+    'x-i18n-desc': { 'zh-CN': '清除 Live2D 模型的全部参数覆盖' },
+  });
+
+const Live2dPartCommandSchema = z
+  .object({
+    command: z.literal('live2dPart'),
+    name: modelName,
+    part: z
+      .string()
+      .describe('Part id')
+      .meta({
+        title: 'Part',
+        'x-i18n': { 'zh-CN': '部件' },
+        'x-i18n-desc': { 'zh-CN': '部件 ID' },
+      }),
+    opacity: z
+      .number()
+      .min(0)
+      .max(1)
+      .describe('Part opacity from 0 to 1')
+      .meta({
+        title: 'Opacity',
+        'x-i18n': { 'zh-CN': '不透明度' },
+        'x-i18n-desc': { 'zh-CN': '部件不透明度，范围 0 到 1' },
+      }),
+  })
+  .describe('Set the opacity of one Live2D part')
+  .meta({
+    title: 'Live2D Part',
+    'x-i18n': { 'zh-CN': 'Live2D 部件' },
+    'x-i18n-desc': { 'zh-CN': '设置 Live2D 模型某个部件的不透明度' },
+  });
+
+const Live2dRemoveCommandSchema = z
+  .object({
+    command: z.literal('live2dRemove'),
+    name: modelName,
+    ...modelPresenceProps,
+  })
+  .describe('Remove a Live2D model from the stage')
+  .meta({
+    title: 'Remove Live2D Model',
+    'x-i18n': { 'zh-CN': '移除 Live2D 模型' },
+    'x-i18n-desc': { 'zh-CN': '从舞台移除一个 Live2D 模型' },
+  });
+
+const Live2dClearCommandSchema = z
+  .object({
+    command: z.literal('live2dClear'),
+    ...modelPresenceProps,
+  })
+  .describe('Remove all Live2D models from the stage')
+  .meta({
+    title: 'Clear Live2D Models',
+    'x-i18n': { 'zh-CN': '清除 Live2D 模型' },
+    'x-i18n-desc': { 'zh-CN': '从舞台移除所有 Live2D 模型' },
+  });
+
+const SpineCommandSchema = z
+  .object({
+    command: z.literal('spine'),
+    name: modelName,
+    src: spineSrc.optional(),
+    atlas: spineAtlas.optional(),
+    skin: z
+      .string()
+      .optional()
+      .describe('Skin name; empty keeps the model default')
+      .meta({
+        title: 'Skin',
+        'x-i18n': { 'zh-CN': '皮肤' },
+        'x-i18n-desc': { 'zh-CN': '皮肤名称；留空表示使用模型默认皮肤' },
+      }),
+    timeScale: z
+      .number()
+      .nonnegative()
+      .optional()
+      .describe('Animation speed multiplier')
+      .meta({
+        title: 'Time Scale',
+        'x-i18n': { 'zh-CN': '播放速度' },
+        'x-i18n-desc': { 'zh-CN': '动画速度倍率' },
+      }),
+    paused: z
+      .boolean()
+      .optional()
+      .describe('Whether the timeline is paused')
+      .meta({
+        title: 'Paused',
+        'x-i18n': { 'zh-CN': '暂停' },
+        'x-i18n-desc': { 'zh-CN': '是否暂停时间轴' },
+      }),
+    physics: spinePhysics.optional(),
+    hitArea: z
+      .boolean()
+      .optional()
+      .describe('Whether presses report hit bounding boxes')
+      .meta({
+        title: 'Hit Area',
+        'x-i18n': { 'zh-CN': '命中检测' },
+        'x-i18n-desc': { 'zh-CN': '是否在按下时上报命中包围框' },
+      }),
+    ...modelTransformProps,
+    ...modelPresenceProps,
+  })
+  .describe('Add a Spine model or update it when the name already exists')
+  .meta({
+    title: 'Spine Model',
+    'x-i18n': { 'zh-CN': 'Spine 模型' },
+    'x-i18n-desc': { 'zh-CN': '添加一个 Spine 模型；同名已存在时按局部更新处理' },
+  });
+
+const spineAnimationFields = {
+  name: modelName,
+  track: z
+    .number()
+    .int()
+    .min(0)
+    .optional()
+    .default(0)
+    .describe('Track index')
+    .meta({
+      title: 'Track',
+      'x-i18n': { 'zh-CN': '轨道' },
+      'x-i18n-desc': { 'zh-CN': '轨道序号，从 0 开始' },
+    }),
+  animation: z
+    .string()
+    .describe('Animation name')
+    .meta({
+      title: 'Animation',
+      'x-i18n': { 'zh-CN': '动画' },
+      'x-i18n-desc': { 'zh-CN': '动画名称' },
+    }),
+  loop: loop(false),
+  mix: z
+    .number()
+    .optional()
+    .describe('Mix duration in seconds; negative keeps the runtime default')
+    .meta({
+      title: 'Mix',
+      'x-i18n': { 'zh-CN': '混合时长' },
+      'x-i18n-desc': { 'zh-CN': '混合时长（秒）；负值沿用运行时默认' },
+    }),
+  delay: z
+    .number()
+    .nonnegative()
+    .optional()
+    .describe('Delay in seconds')
+    .meta({
+      title: 'Delay',
+      'x-i18n': { 'zh-CN': '延迟' },
+      'x-i18n-desc': { 'zh-CN': '延迟时长（秒）' },
+    }),
+  time: z
+    .number()
+    .nonnegative()
+    .optional()
+    .describe('Start offset in seconds')
+    .meta({
+      title: 'Start Time',
+      'x-i18n': { 'zh-CN': '起始时间' },
+      'x-i18n-desc': { 'zh-CN': '动画起始时间（秒）' },
+    }),
+};
+
+const SpineAnimationCommandSchema = z
+  .object({
+    command: z.literal('spineAnimation'),
+    ...spineAnimationFields,
+  })
+  .describe('Replace whatever plays on a Spine track')
+  .meta({
+    title: 'Spine Animation',
+    'x-i18n': { 'zh-CN': 'Spine 动画' },
+    'x-i18n-desc': { 'zh-CN': '替换 Spine 模型某条轨道上的动画' },
+  });
+
+const SpineQueueCommandSchema = z
+  .object({
+    command: z.literal('spineQueue'),
+    ...spineAnimationFields,
+  })
+  .describe('Queue an animation behind whatever plays on a Spine track')
+  .meta({
+    title: 'Spine Queue',
+    'x-i18n': { 'zh-CN': 'Spine 队列' },
+    'x-i18n-desc': { 'zh-CN': '把动画排入 Spine 模型某条轨道的播放队列' },
+  });
+
+const SpineClearTracksCommandSchema = z
+  .object({
+    command: z.literal('spineClearTracks'),
+    name: modelName,
+    mix: z
+      .number()
+      .optional()
+      .describe('Fade-out duration in seconds; a positive value fades instead of stopping')
+      .meta({
+        title: 'Mix',
+        'x-i18n': { 'zh-CN': '淡出时长' },
+        'x-i18n-desc': { 'zh-CN': '淡出时长（秒）；正值表示淡出而非立即停止' },
+      }),
+  })
+  .describe('Clear every track of a Spine model')
+  .meta({
+    title: 'Spine Clear Tracks',
+    'x-i18n': { 'zh-CN': '清空 Spine 轨道' },
+    'x-i18n-desc': { 'zh-CN': '清空 Spine 模型的全部轨道' },
+  });
+
+const SpineSkinCommandSchema = z
+  .object({
+    command: z.literal('spineSkin'),
+    name: modelName,
+    skin: z
+      .string()
+      .describe('Skin name')
+      .meta({
+        title: 'Skin',
+        'x-i18n': { 'zh-CN': '皮肤' },
+        'x-i18n-desc': { 'zh-CN': '皮肤名称' },
+      }),
+  })
+  .describe('Switch the skin of a Spine model')
+  .meta({
+    title: 'Spine Skin',
+    'x-i18n': { 'zh-CN': 'Spine 皮肤' },
+    'x-i18n-desc': { 'zh-CN': '切换 Spine 模型的皮肤' },
+  });
+
+const SpineAttachmentCommandSchema = z
+  .object({
+    command: z.literal('spineAttachment'),
+    name: modelName,
+    slot: z
+      .string()
+      .describe('Slot name')
+      .meta({
+        title: 'Slot',
+        'x-i18n': { 'zh-CN': '插槽' },
+        'x-i18n-desc': { 'zh-CN': '插槽名称' },
+      }),
+    attachment: z
+      .string()
+      .optional()
+      .default('')
+      .describe('Attachment name; empty removes the attachment')
+      .meta({
+        title: 'Attachment',
+        'x-i18n': { 'zh-CN': '附件' },
+        'x-i18n-desc': { 'zh-CN': '附件名称；留空表示移除附件' },
+      }),
+  })
+  .describe('Set or remove an attachment on a Spine slot')
+  .meta({
+    title: 'Spine Attachment',
+    'x-i18n': { 'zh-CN': 'Spine 附件' },
+    'x-i18n-desc': { 'zh-CN': '设置或移除 Spine 插槽上的附件' },
+  });
+
+const SpinePauseCommandSchema = z
+  .object({
+    command: z.literal('spinePause'),
+    name: modelName,
+    paused: z
+      .boolean()
+      .optional()
+      .describe('Whether the timeline is paused')
+      .meta({
+        title: 'Paused',
+        'x-i18n': { 'zh-CN': '暂停' },
+        'x-i18n-desc': { 'zh-CN': '是否暂停时间轴' },
+      }),
+    timeScale: z
+      .number()
+      .nonnegative()
+      .optional()
+      .describe('Animation speed multiplier')
+      .meta({
+        title: 'Time Scale',
+        'x-i18n': { 'zh-CN': '播放速度' },
+        'x-i18n-desc': { 'zh-CN': '动画速度倍率' },
+      }),
+  })
+  .describe('Pause a Spine model or change its speed')
+  .meta({
+    title: 'Spine Pause',
+    'x-i18n': { 'zh-CN': 'Spine 暂停' },
+    'x-i18n-desc': { 'zh-CN': '暂停 Spine 模型或改变其播放速度' },
+  });
+
+const SpineResetCommandSchema = z
+  .object({
+    command: z.literal('spineReset'),
+    name: modelName,
+    setupPose: z
+      .boolean()
+      .optional()
+      .default(true)
+      .describe('Whether to restore the setup pose and stop every track')
+      .meta({
+        title: 'Setup Pose',
+        'x-i18n': { 'zh-CN': '复位姿势' },
+        'x-i18n-desc': { 'zh-CN': '是否恢复初始姿势并停止所有轨道' },
+      }),
+    physics: z
+      .boolean()
+      .optional()
+      .default(false)
+      .describe('Whether to reset the physics constraints once')
+      .meta({
+        title: 'Reset Physics',
+        'x-i18n': { 'zh-CN': '重置物理' },
+        'x-i18n-desc': { 'zh-CN': '是否重置一次物理约束' },
+      }),
+  })
+  .describe('Reset a Spine model')
+  .meta({
+    title: 'Spine Reset',
+    'x-i18n': { 'zh-CN': 'Spine 复位' },
+    'x-i18n-desc': { 'zh-CN': '复位 Spine 模型' },
+  });
+
+const SpineRemoveCommandSchema = z
+  .object({
+    command: z.literal('spineRemove'),
+    name: modelName,
+    ...modelPresenceProps,
+  })
+  .describe('Remove a Spine model from the stage')
+  .meta({
+    title: 'Remove Spine Model',
+    'x-i18n': { 'zh-CN': '移除 Spine 模型' },
+    'x-i18n-desc': { 'zh-CN': '从舞台移除一个 Spine 模型' },
+  });
+
+const SpineClearCommandSchema = z
+  .object({
+    command: z.literal('spineClear'),
+    ...modelPresenceProps,
+  })
+  .describe('Remove all Spine models from the stage')
+  .meta({
+    title: 'Clear Spine Models',
+    'x-i18n': { 'zh-CN': '清除 Spine 模型' },
+    'x-i18n-desc': { 'zh-CN': '从舞台移除所有 Spine 模型' },
+  });
+
+/* ------------------------------------------------------------------ */
 /*  Flow Control Commands                                              */
 /* ------------------------------------------------------------------ */
 
@@ -1829,6 +2413,24 @@ export const ScenarioCommandSchema = z.discriminatedUnion('command', [
   SpriteMoveCommandSchema,
   SpriteTransEffectCommandSchema,
   SpriteTransEffectResetCommandSchema,
+  Live2dCommandSchema,
+  Live2dMotionCommandSchema,
+  Live2dExpressionCommandSchema,
+  Live2dParamCommandSchema,
+  Live2dParamResetCommandSchema,
+  Live2dPartCommandSchema,
+  Live2dRemoveCommandSchema,
+  Live2dClearCommandSchema,
+  SpineCommandSchema,
+  SpineAnimationCommandSchema,
+  SpineQueueCommandSchema,
+  SpineClearTracksCommandSchema,
+  SpineSkinCommandSchema,
+  SpineAttachmentCommandSchema,
+  SpinePauseCommandSchema,
+  SpineResetCommandSchema,
+  SpineRemoveCommandSchema,
+  SpineClearCommandSchema,
   WaitCommandSchema,
   WaitClickCommandSchema,
   AchievementSetCommandSchema,

@@ -341,7 +341,14 @@ export function TextBoxActor({ onButtonClick }: TextBoxActorProps) {
     ));
 
   return (
-    <container label="文本框容器" visible={true} interactive={textBoxState.visible && !hasOverlay && !seeking}>
+    // `hitTestSelf` defaults to true on every node: without it this full-stage
+    // container swallows every pointer event before the scene can see it.
+    <container
+      label="文本框容器"
+      visible={true}
+      interactive={textBoxState.visible && !hasOverlay && !seeking}
+      hitTestSelf={false}
+    >
       <sprite
         label="文本框"
         src="ui/textbox.png"
@@ -422,8 +429,9 @@ export function TextBoxActor({ onButtonClick }: TextBoxActorProps) {
         src="ui/namebox.png"
         x={layout.nameBoxX}
         y={NAMEBOX_Y}
-        visible={advVisible}
-        opacity={currentEntry?.name.length ? 1 : 0}
+        // Hidden when the line has no name, so the invisible panel does not take
+        // hits away from the textbox underneath it.
+        visible={advVisible && !!currentEntry?.name.length}
       >
         <text
           label="姓名"
