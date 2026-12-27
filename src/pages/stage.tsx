@@ -61,6 +61,24 @@ import {
   handleSpriteMove,
   handleSpriteTransEffect,
   handleSpriteTransEffectReset,
+  handleLive2d,
+  handleLive2dMotion,
+  handleLive2dExpression,
+  handleLive2dParam,
+  handleLive2dParamReset,
+  handleLive2dPart,
+  handleLive2dRemove,
+  handleLive2dClear,
+  handleSpine,
+  handleSpineAnimation,
+  handleSpineQueue,
+  handleSpineClearTracks,
+  handleSpineSkin,
+  handleSpineAttachment,
+  handleSpinePause,
+  handleSpineReset,
+  handleSpineRemove,
+  handleSpineClear,
 } from '../commands/handlers';
 import { uiActions } from '../state/ui';
 import { gameState } from '../state/game';
@@ -68,6 +86,8 @@ import { settingsState } from '../state/settings';
 import { BackgroundActor } from '../actors/background';
 import { CameraActor, BackgroundPlane, CharacterPlane } from '../actors/camera';
 import { CharacterActor } from '../actors/character';
+import { Live2dActor } from '../actors/live2d';
+import { SpineActor } from '../actors/spine';
 import { SelectionActor } from '../actors/selection';
 import { TextBoxActor, TextBoxButton } from '../actors/textbox';
 import { BGMActor } from '../actors/bgm';
@@ -133,6 +153,24 @@ function registerStageHandlers(stage: StageInstance): Array<() => void> {
     stage.registerCommand('spriteMove', handleSpriteMove),
     stage.registerCommand('spriteTransEffect', handleSpriteTransEffect),
     stage.registerCommand('spriteTransEffectReset', handleSpriteTransEffectReset),
+    stage.registerCommand('live2d', handleLive2d),
+    stage.registerCommand('live2dMotion', handleLive2dMotion),
+    stage.registerCommand('live2dExpression', handleLive2dExpression),
+    stage.registerCommand('live2dParam', handleLive2dParam),
+    stage.registerCommand('live2dParamReset', handleLive2dParamReset),
+    stage.registerCommand('live2dPart', handleLive2dPart),
+    stage.registerCommand('live2dRemove', handleLive2dRemove),
+    stage.registerCommand('live2dClear', handleLive2dClear),
+    stage.registerCommand('spine', handleSpine),
+    stage.registerCommand('spineAnimation', handleSpineAnimation),
+    stage.registerCommand('spineQueue', handleSpineQueue),
+    stage.registerCommand('spineClearTracks', handleSpineClearTracks),
+    stage.registerCommand('spineSkin', handleSpineSkin),
+    stage.registerCommand('spineAttachment', handleSpineAttachment),
+    stage.registerCommand('spinePause', handleSpinePause),
+    stage.registerCommand('spineReset', handleSpineReset),
+    stage.registerCommand('spineRemove', handleSpineRemove),
+    stage.registerCommand('spineClear', handleSpineClear),
     stage.registerTextLine(handleTextLine),
   ];
 }
@@ -380,6 +418,8 @@ export function Stage() {
           </BackgroundPlane>
           <CharacterPlane>
             <CharacterActor />
+            <Live2dActor />
+            <SpineActor />
           </CharacterPlane>
         </CameraActor>
         <FreeSpriteActor />

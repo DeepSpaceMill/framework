@@ -362,9 +362,9 @@ __metadata:
   languageName: unknown
   linkType: soft
 
-"@momoyu-ink/kit@npm:^0.15.0":
-  version: 0.15.0
-  resolution: "@momoyu-ink/kit@npm:0.15.0"
+"@momoyu-ink/kit@portal:../moyu/packages/kit::locator=%40momoyu-ink%2Fframework%40workspace%3A.":
+  version: 0.0.0-use.local
+  resolution: "@momoyu-ink/kit@portal:../moyu/packages/kit::locator=%40momoyu-ink%2Fframework%40workspace%3A."
   dependencies:
     "@react-spring/animated": "npm:^10.0.3"
     "@react-spring/core": "npm:^10.0.3"
@@ -376,9 +376,8 @@ __metadata:
     zod: "npm:^4.2.0"
   peerDependencies:
     react: ^19.2.1
-  checksum: 10c0/24a36bf6e1792b436012125844b1ac2dc27c1e01c055ffec7e129e4a76570b2f59ea2ee73da8121533024bf48c7ba08791935bfb3c76ce9b97e8badf6d70ac2e
   languageName: node
-  linkType: hard
+  linkType: soft
 
 "@napi-rs/wasm-runtime@npm:1.0.7":
   version: 1.0.7

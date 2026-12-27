@@ -36,6 +36,8 @@ src/
 ├── actors/            # Stage 下的 actor（可视 + headless）
 │   ├── background.tsx # 背景 + fade transition + tint spring
 │   ├── character.tsx  # 立绘（position / scale / tint / fade 动画）
+│   ├── live2d.tsx     # Live2D 模型层（live2d 节点 + 动作/参数/部件）
+│   ├── spine.tsx      # Spine 模型层（spine 节点 + 轨道动画/附件/速度）
 │   ├── textbox.tsx    # 文本框 + typewriter + 功能按钮
 │   ├── selection.tsx  # 选项菜单（期间用 skip/auto blocker 阻断）
 │   ├── bgm.tsx        # BGM（headless）
@@ -163,6 +165,8 @@ gameState.voice       // { src, channelName, volume? }
 gameState.sfx         // { seq, src, loop, volume?, fadeTime?, stopSeq, stopFadeTime? }
 gameState.sound       // { seq, channel, src, loop, ..., stopSeq, stopChannel, stopFadeTime? }
 gameState.selection   // { visible, options[], saveTo? }
+gameState.live2d      // { nodes{}, nextOrder }：Live2D 模型状态（见下）
+gameState.spine       // { nodes{}, nextOrder }：Spine 模型状态（见下）
 ```
 
 - 读：actor / component 里走 `useSnapshot(gameState.xxx)`；不要在 render 路径中直接读 proxy。
@@ -180,7 +184,36 @@ gameState.selection   // { visible, options[], saveTo? }
 - backlog 跳转成功后，`useBacklog.jumpToRecord()` 也会调用 `restoreGameStateFromScenario()`，确保 UI 状态与 runtime snapshot 对齐。
 - `restoreGameStateFromScenario()` 会额外重置 `sfx` / `sound` 的 seq 触发器并清空 `voice.src`，避免恢复快照时把旧音频误当成新的播放请求。
 
+**模型层（Live2D / Spine）**：`gameState.live2d.nodes` / `gameState.spine.nodes` 以 name 为键，保存声明式状态（src、transform、tint、presence、Live2D 的 expression / parameters / parts、Spine 的 skin / timeScale / paused / physics）。
+
+- 声明式状态直接下发为节点 props；Live2D 的 expression / parameters / parts 只能走节点命令，因此 actor 在 `ready` 和状态变化时重新下发一遍。
+- 一次性请求（`live2d.nodes[*].motion`、`spine.nodes[*].requests`）用 `seq` 计数器触发，**不进存档**：读档后模型停在 setup pose + 保存时的表情 / 参数 / 皮肤，不会重放动作。
+- `ready` 之前发出的动作请求会在 `ready` 后补发（actor 内的 effect 依赖 `ready`）；模型加载失败只打 warning，不阻塞剧情。
+- 模型进入 / 退出用的是 opacity spring，不是 `TransitionBoundary`：转场边界会在每次转场时重挂子节点，而重挂意味着重新加载模型。
+
 **音频 actor 的 seq 模式**：`SfxActor` / `SoundActor` 不使用队列，而是 `seq` / `stopSeq` 计数器的变更检测 —— handler 每次播放 / 停止都自增 seq，actor 的 effect 以 seq 为依赖。SFX 在 skip 模式下直接丢弃（通过 `isSkippingRef` 防止 skip 结束后重放被抑制的请求）。两者都不发放 auto ticket，auto 模式不会等 sfx / sound 播完。
+
+---
+
+## Live2D 与 Spine
+
+两族命令把引擎的 `live2d` / `spine` 节点接到剧本，语义与 `sprite` 一致：`src` 指向模型文件，`x` / `y` 以舞台底部中心为原点，`fitHeight` 按 `ready` 元数据自动换算缩放，`fadeTime` / `skippable` / `noWait` 语义与 `charEnter` 相同。
+
+| 族 | 命令 |
+| --- | --- |
+| Live2D | `live2d`、`live2dMotion`、`live2dExpression`、`live2dParam`、`live2dParamReset`、`live2dPart`、`live2dRemove`、`live2dClear` |
+| Spine | `spine`、`spineAnimation`、`spineQueue`、`spineClearTracks`、`spineSkin`、`spineAttachment`、`spinePause`、`spineReset`、`spineRemove`、`spineClear` |
+
+- `live2d` / `spine` 新建时必须给 `src`，对同名模型做局部更新时可以省略。
+- 动作类命令是一次性的，不等待动画播完；需要等演出时用 `wait` 命令。
+- 没有等待桥：模型加载与 `<sprite>` 贴图一样是异步的，命令不会阻塞到模型就绪。
+
+依赖与资源：
+
+- 模型放在 `assets/` 下。
+- 插件动态库由引擎在运行期加载：放到引擎可执行文件同目录，或用 `MOYU_LIVE2D_PLUGIN` / `MOYU_SPINE_PLUGIN` 指定；Live2D 还需要 `Live2DCubismCore.dll`。
+- web 平台没有插件：模型不显示、控制台给出 warning，剧情照常推进。
+- 这两个族不走多倍图（`@2x`）适配，模型贴图由插件直接读取。
 
 ---
 

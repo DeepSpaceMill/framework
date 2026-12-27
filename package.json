@@ -45,5 +45,8 @@
     "react-refresh": "^0.18.0",
     "typescript": "^5.9.3"
   },
-  "packageManager": "yarn@4.5.1"
+  "packageManager": "yarn@4.5.1",
+  "resolutions": {
+    "@momoyu-ink/kit": "portal:../moyu/packages/kit"
+  }
 }

@@ -64,6 +64,35 @@ export function applyGameStateSnapshot(loadedGameState: GameState): void {
       node.visible = true;
     }
   }
+
+  // Model layers behave the same way, and one-shot requests are never replayed:
+  // a restored model stops on the setup pose plus its saved expression and
+  // parameters.
+  for (const [name, node] of Object.entries(gameState.live2d.nodes)) {
+    if (node.presence === 'leaving') {
+      delete gameState.live2d.nodes[name];
+      continue;
+    }
+
+    node.motion = undefined;
+    if (node.presence === 'entering') {
+      node.presence = 'present';
+      node.visible = true;
+    }
+  }
+
+  for (const [name, node] of Object.entries(gameState.spine.nodes)) {
+    if (node.presence === 'leaving') {
+      delete gameState.spine.nodes[name];
+      continue;
+    }
+
+    node.requests = [];
+    if (node.presence === 'entering') {
+      node.presence = 'present';
+      node.visible = true;
+    }
+  }
 }
 
 export async function resetScenarioSessionForNewGame(): Promise<void> {
