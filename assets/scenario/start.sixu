@@ -1,4 +1,6 @@
 ::entry {
+    // #goto story="live2d-spine" paragraph="entry"
+
     @charAutoTint enabled=false
     @bg src="纯黑.webp" fadeTime=0
     @wait time=1000

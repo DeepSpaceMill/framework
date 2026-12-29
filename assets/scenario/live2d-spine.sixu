@@ -1,0 +1,129 @@
+::entry {
+    // Live2D / Spine 技术演示剧本
+    // 覆盖命令：
+    //   live2d / live2dMotion / live2dExpression / live2dParam / live2dParamReset /
+    //   live2dPart / live2dRemove
+    //   spine / spineAnimation / spineQueue / spineClearTracks / spineSkin /
+    //   spineAttachment / spinePause / spineReset / spineRemove
+    // 本地资源（不随仓库分发）：
+    //   assets/non-free/live2d/Mao/Mao.model3.json
+    //   assets/non-free/spine/mix-and-match/export/mix-and-match-pro.json
+    //   assets/non-free/spine/mix-and-match/export/mix-and-match.atlas
+    // 插件动态库放在引擎可执行文件同目录，或通过 MOYU_LIVE2D_PLUGIN / MOYU_SPINE_PLUGIN 指定。
+
+    // 1. 初始化与加载
+    @charAutoTint enabled=false
+    @bg src="non-free/A7公园_傍晚.webp" fadeTime=600
+    @bgm src="non-free/bgm/抒情钢琴曲II.opus" volume=0.35 fadeTime=1200
+    @title text="Live2D / Spine 技术演示"
+
+    [演示] "以下演示 Live2D 与 Spine 两族剧本命令。每一步在点击后推进，便于观察状态变化。"
+
+    @live2d name="mao" src="non-free/live2d/Mao/Mao.model3.json" x=-450 y=200 fitHeight=1180 look=true hitTest=true fadeTime=800 noWait=false
+    @spine name="mia" src="non-free/spine/mix-and-match/export/mix-and-match-pro.json" atlas="non-free/spine/mix-and-match/export/mix-and-match.atlas" skin="full-skins/girl" x=520 y=160 fitHeight=1060 fadeTime=800 noWait=false
+    @spineAnimation name="mia" track=0 animation="idle" loop=true
+
+    [演示] "两个模型已按舞台底部中心为原点加载，并由 fitHeight 依据元数据自动换算缩放。"
+    [Live2D] "左侧 Mao 已开启 look 与 hitTest：移动指针可测试视线跟随，点击命中区域会在控制台输出日志。"
+
+    // 2. Live2D 动作与表情
+    @live2dMotion name="mao" group="TapBody" index=0
+    [Live2D] "已派发一次性动作 TapBody[0]（live2dMotion）。动作命令不阻塞剧本推进，需要停顿时由 wait 或对话停留。"
+
+    @live2dExpression name="mao" expression="exp_01"
+    [Live2D] "切换表情：exp_01（live2dExpression）。表情属于声明式状态，会写入存档。"
+
+    @live2dExpression name="mao" expression="exp_04"
+    [Live2D] "切换表情：exp_04。"
+
+    @live2dExpression name="mao" expression="exp_06"
+    [Live2D] "切换表情：exp_06。"
+
+    @live2dExpression name="mao" expression=""
+    [Live2D] "传入空字符串清除当前表情，恢复默认面部状态。"
+
+    // 3. Live2D 参数覆盖与部件不透明度
+    @live2dParam name="mao" id="ParamAngleX" value=30
+    @live2dParam name="mao" id="ParamAngleY" value=-12
+    @live2dParam name="mao" id="ParamAngleZ" value=10
+    @live2dParam name="mao" id="ParamCheek" value=1
+    [Live2D] "已覆盖参数 ParamAngleX / Y / Z 与 ParamCheek（live2dParam）。"
+
+    @live2dParamReset name="mao"
+    [Live2D] "已清空参数覆盖（live2dParamReset），模型回到默认参数驱动。"
+
+    @live2dPart name="mao" part="PartHat" opacity=0.2
+    [Live2D] "已将部件 PartHat 的不透明度调整为 0.2（live2dPart）。"
+
+    @live2dPart name="mao" part="PartHat" opacity=1
+    [Live2D] "已恢复部件 PartHat 的不透明度为 1。"
+
+    // 4. Spine 轨道队列、多轨道叠加与清空
+    @spineAnimation name="mia" track=0 animation="walk" loop=false
+    @spineQueue name="mia" track=0 animation="dance" loop=false mix=0.25
+    @spineQueue name="mia" track=0 animation="idle" loop=true mix=0.25
+    @spineAnimation name="mia" track=1 animation="blink" loop=true
+    [Spine] "已连续派发 4 条非阻塞请求：轨道 0 依次播放 walk、dance，再回到循环 idle；轨道 1 叠加循环 blink。"
+
+    @spineClearTracks name="mia" mix=0.3
+    [Spine] "已执行 spineClearTracks（mix=0.3），全部轨道经 0.3 秒淡出至 setup pose。"
+
+    @spineAnimation name="mia" track=0 animation="idle" loop=true
+    [Spine] "已在轨道 0 恢复循环 idle 动画。"
+
+    // 5. Spine 换肤与附件
+    @spineSkin name="mia" skin="full-skins/boy"
+    @spineAnimation name="mia" track=0 animation="idle" loop=true
+    [Spine] "切换皮肤为 full-skins/boy（spineSkin）。换皮会重置当前姿势，因此同时重放 idle。"
+
+    @spineSkin name="mia" skin="full-skins/girl-blue-cape"
+    @spineAnimation name="mia" track=0 animation="idle" loop=true
+    [Spine] "切换皮肤为 full-skins/girl-blue-cape。"
+
+    @spineSkin name="mia" skin="full-skins/girl"
+    @spineAnimation name="mia" track=0 animation="idle" loop=true
+    @spineAttachment name="mia" slot="bag-base" attachment=""
+    [Spine] "切回 full-skins/girl，并移除插槽 bag-base 的附件（attachment 传空字符串）。"
+
+    @spineAttachment name="mia" slot="bag-base" attachment="bag-base"
+    [Spine] "已恢复插槽 bag-base 的附件。"
+
+    // 6. Spine 时间轴控制与复位
+    @spinePause name="mia" timeScale=0.2
+    [Spine] "时间轴倍速调整为 0.2（spinePause timeScale=0.2）。"
+
+    @spinePause name="mia" paused=true
+    [Spine] "时间轴已暂停（spinePause paused=true），当前帧保持冻结。"
+
+    @spinePause name="mia" paused=false timeScale=1
+    @spineReset name="mia" setupPose=true physics=true
+    [Spine] "已恢复播放倍速并执行 spineReset（setupPose=true，physics=true），回到初始姿势。"
+
+    @spineAnimation name="mia" track=0 animation="idle" loop=true
+    [Spine] "已重新播放 idle，准备演示通用属性。"
+
+    // 7. 通用变换、色调过渡与显隐状态
+    @live2d name="mao" x=-410 scale=1.06 rotation=-0.04 tint="#8b9ab8" fadeTime=800 noWait=false
+    @spine name="mia" x=470 scale=1.06 rotation=0.04 tint="#8b9ab8" fadeTime=800 noWait=false
+    [通用] "通过同名更新同步调整位置、缩放、旋转与 tint。transform 与 tint 共用 fadeTime 做平滑过渡。"
+
+    @live2d name="mao" x=-450 scale=1 rotation=0 fitHeight=1180 tint="#ffffff" fadeTime=700 noWait=false
+    @spine name="mia" x=520 scale=1 rotation=0 fitHeight=1060 tint="#ffffff" fadeTime=700 noWait=false
+    [通用] "已恢复初始变换与默认色调 #ffffff。"
+
+    @spine name="mia" visible=false fadeTime=500 noWait=false
+    [通用] "已将右侧 Spine 设为 visible=false：模型淡出后关闭命中检测，该状态会随存档保留。"
+
+    @spine name="mia" visible=true fadeTime=500 noWait=false
+    [通用] "已重新设为 visible=true，模型淡入恢复显示。"
+
+    // 8. 离场与结束
+    @live2dRemove name="mao" fadeTime=800 noWait=false
+    @spineRemove name="mia" fadeTime=800 noWait=false
+    [演示] "两模型已淡出并卸载。接下来返回标题画面。"
+
+    @bgmStop fadeTime=1000
+    @bg src="纯黑.webp" fadeTime=800
+    @wait time=500
+    @leaveStage gotoPage="title"
+}
