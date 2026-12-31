@@ -1501,7 +1501,7 @@ export const handleTextLine: TextLineHandler = (e, control) => {
     handleVoice(
       {
         command: 'voice',
-        src: `voice/${voice}.opus`,
+        src: voice.includes('.') ? `voice/${voice}` : `voice/${voice}.opus`,
         name: speaker,
         volume: 1,
         waitForEnd: false,

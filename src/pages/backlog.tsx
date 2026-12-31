@@ -46,7 +46,7 @@ async function replayBacklogVoice(speaker: string, voice: string, replayVoiceFai
     await executePluginCommand('audio', {
       subCommand: 'load',
       name: channelName,
-      src: `voice/${voice}.opus`,
+      src: voice.includes('.') ? `voice/${voice}` : `voice/${voice}.opus`,
       settings: {
         autoPlay: false,
         volume: 1,
